@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseFrontmatter } from "../src/core/frontmatter";
+import { parseFrontmatter, serializeFrontmatter } from "../src/core/frontmatter";
 
 /**
  * Tests du parseur de frontmatter.
@@ -114,6 +114,19 @@ Corps malgré le YAML cassé.`;
       expect(result.valid).toBe(false);
       // Le corps est quand même récupéré (au pire, la note reste lisible).
       expect(result.body).toContain("Corps malgré le YAML cassé.");
+    });
+  });
+});
+
+describe("serializeFrontmatter", () => {
+  describe("cas nominal", () => {
+    it("reconstruit une note avec frontmatter + body", () => {
+      const frontmatter = { title: "La confrontation" };
+      const body = "Le corps de la note.";
+
+      const note = serializeFrontmatter(frontmatter, body);
+
+      expect(note).toBe("---\ntitle: La confrontation\n---\nLe corps de la note.");
     });
   });
 });

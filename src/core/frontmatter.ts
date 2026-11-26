@@ -1,4 +1,4 @@
-import { load as yamlLoad } from "js-yaml";
+import { load as yamlLoad, dump as yamlDump } from "js-yaml";
 
 /**
  * Parseur / sérialiseur de frontmatter YAML.
@@ -80,4 +80,29 @@ export function parseFrontmatter(note: string): ParsedNote {
   }
 
   return { frontmatter, body, valid };
+}
+
+/**
+ * Reconstruit une note markdown à partir d'un frontmatter et d'un corps.
+ *
+ * Inverse de `parseFrontmatter` : le round-trip parse → serialize → parse doit
+ * être stable (à l'exception des détails de formatage YAML que js-yaml peut
+ * normaliser, ex: ordre des clés).
+ *
+ * @param frontmatter Objet à sérialiser en YAML. Un objet vide ne produit pas de
+ *   bloc frontmatter (renvoie juste le body).
+ * @param body Corps markdown de la note.
+ */
+export function serializeFrontmatter(
+  frontmatter: Record<string, unknown>,
+  body: string,
+): string {
+  if (Object.keys(frontmatter).length === 0) {
+    return body;
+  }
+  // yamlDump produit un YAML sans le trailing newline final. On l'ajoute pour
+  // respecter le format `---\n<yaml>\n---\n<body>`.
+  // lineWidth: -1 désactive le wrapping (sinon js-yaml coupe les chaînes longues).
+  const yaml = yamlDump(frontmatter, { lineWidth: -1 }).trimEnd();
+  return `---\n${yaml}\n---\n${body}`;
 }
