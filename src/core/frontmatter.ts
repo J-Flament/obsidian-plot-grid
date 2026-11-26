@@ -1,3 +1,5 @@
+import { load as yamlLoad } from "js-yaml";
+
 /**
  * Parseur / sérialiseur de frontmatter YAML.
  *
@@ -46,32 +48,23 @@ export function parseFrontmatter(note: string): ParsedNote {
     return { frontmatter: {}, body: note };
   }
 
-  // Pour l'instant, on parse le YAML à la main pour les cas simples.
-  // Une vraie implémentation utilisera `js-yaml` (ajouté en dépendance plus tard).
   const yamlText = match[1];
-  const body = match[2];
-  const frontmatter = parseSimpleYaml(yamlText);
+  // Convention : `body` ne contient pas le saut de ligne qui sépare le
+  // frontmatter du corps. On le strippe explicitement pour éviter de propager
+  // ce détail dans toutes les opérations aval (comparaisons, réécriture).
+  const body = match[2].replace(/^\n/, "");
+
+  let frontmatter: Record<string, unknown>;
+  try {
+    const parsed = yamlLoad(yamlText);
+    frontmatter = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    // YAML invalide : on renvoie un frontmatter vide pour ne pas planter la grille.
+    // L'appelant pourra décider de signaler la note comme "frontmatter illisible".
+    frontmatter = {};
+  }
 
   return { frontmatter, body };
-}
-
-/**
- * Parseur YAML minimal : gère les paires `clé: valeur` simples (chaînes non quotées).
- *
- * Cette implémentation volontairement limitée couvre le premier test. On la
- * remplacera par `js-yaml` au prochain cycle, quand on aura un test qui nécessite
- * les tableaux et objets imbriqués.
- */
-function parseSimpleYaml(yaml: string): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
-  for (const line of yaml.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    const colonIdx = trimmed.indexOf(":");
-    if (colonIdx === -1) continue;
-    const key = trimmed.slice(0, colonIdx).trim();
-    const value = trimmed.slice(colonIdx + 1).trim();
-    result[key] = value;
-  }
-  return result;
 }

@@ -32,4 +32,30 @@ Le corps de la note.`;
       expect(result.body).toBe("Le corps de la note.");
     });
   });
+
+  describe("tableau d'objets (Plotlines note)", () => {
+    it("parse une liste d'objets avec id, name, color", () => {
+      const note = `---
+plotlines:
+  - id: romance
+    name: Romance Aella/Théo
+    color: "#e05c5c"
+  - id: enquete
+    name: L'enquête
+    color: "#5c9ee0"
+---
+
+Corps de la note de config.`;
+
+      const result = parseFrontmatter(note);
+
+      expect(result.frontmatter).toEqual({
+        plotlines: [
+          { id: "romance", name: "Romance Aella/Théo", color: "#e05c5c" },
+          { id: "enquete", name: "L'enquête", color: "#5c9ee0" },
+        ],
+      });
+      expect(result.body).toBe("Corps de la note de config.");
+    });
+  });
 });
