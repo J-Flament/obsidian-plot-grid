@@ -18,6 +18,7 @@ Les outils d'écriture Obsidian actuels sont soit trop rigides (StoryLine impose
 Toute la documentation vit dans [`docs/`](./docs/) :
 
 - [`docs/VISION.md`](./docs/VISION.md) — la vision, le manque à combler, les inspirations, les principes.
+- [`docs/SPEC.md`](./docs/SPEC.md) — spécification fonctionnelle v0.1 (user stories, critères d'acceptation).
 - [`docs/TECHNICAL.md`](./docs/TECHNICAL.md) — stack, architecture, modèle de données, API Obsidian utilisée, risques.
 - [`docs/ROADMAP.md`](./docs/ROADMAP.md) — jalons, mouvements, pratiques de gestion de projet.
 - [`docs/adr/`](./docs/adr/) — architecture decision records.
@@ -55,6 +56,22 @@ La grille Plot Grid lit ce frontmatter et affiche chaque scène contre chaque fi
 
 À définir avant première release (MIT probable).
 
+## Pré-requis (pour développer)
+
+- **Node.js** ≥ 20. Sur Ubuntu, le paquet APT fournit Node 18 (limite basse acceptable), mais Node 20+ est préférable pour Vitest 5. Installer Node 20 via [NodeSource](https://github.com/nodesource/distributions) :
+  ```bash
+  curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+  sudo apt-get install -y nodejs
+  ```
+- **pnpm** (activé via corepack, fourni avec Node) :
+  ```bash
+  corepack enable
+  corepack prepare pnpm@9 --activate
+  ```
+- Un **vault Obsidian de test** (séparé du vault principal) pour charger le plugin.
+
+Voir [ADR 0002](./docs/adr/0002-gestionnaire-de-paquets-pnpm.md) pour la rationale du choix pnpm.
+
 ## Démarrer le développement
 
-Le projet n'est pas encore initialisé. Découpage complet dans [`docs/ROADMAP.md`](./docs/ROADMAP.md). Première étape concrète : Spec + setup tooling (jalon 1).
+Le projet est en phase de spécification. Découpage complet dans [`docs/ROADMAP.md`](./docs/ROADMAP.md). La spec v0.1 est dans [`docs/SPEC.md`](./docs/SPEC.md). Prochaine étape concrète : setup tooling et squelette plugin (jalon 1).

@@ -13,6 +13,7 @@
 | Git | GitHub + Conventional Commits | Génère le CHANGELOG automatiquement (`git-cliff` ou release-please). |
 | CI | GitHub Actions | Build + tests + release (workflow fourni par le template officiel). |
 | Distribution | Releases GitHub + plugin BRAT | Multi-machine desktop + tablette, mises à jour automatiques. |
+| Gestionnaire de paquets | **pnpm** (via corepack) | Standard de la communauté Obsidian, économe en disque, déterministe via le champ `packageManager`. Voir [ADR 0002](./adr/0002-gestionnaire-de-paquets-pnpm.md). |
 
 ## Architecture — cœur pur / coquille Obsidian
 

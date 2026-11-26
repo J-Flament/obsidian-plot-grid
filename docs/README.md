@@ -7,6 +7,7 @@ Plugin Obsidian de structuration narrative pour auteurs « entre plotter et pant
 | Document | Contenu |
 |---|---|
 | [`VISION.md`](./VISION.md) | Vision, usage cible, manque à combler, inspiration, principes de conception. À lire en premier. |
+| [`SPEC.md`](./SPEC.md) | Spécification fonctionnelle v0.1 : user stories, critères d'acceptation, périmètre. |
 | [`TECHNICAL.md`](./TECHNICAL.md) | Stack technique, architecture, modèle de données, API Obsidian mobilisée, risques. |
 | [`ROADMAP.md`](./ROADMAP.md) | Jalons, mouvements (versions), méta-pratiques de gestion de projet. |
 
@@ -15,6 +16,7 @@ Plugin Obsidian de structuration narrative pour auteurs « entre plotter et pant
 | ADR | Sujet | Statut |
 |---|---|---|
 | [0001 — Les données vivent dans le markdown](./adr/0001-donnees-en-markdown.md) | Stockage des données du plugin | Accepté |
+| [0002 — Choix du gestionnaire de paquets : pnpm](./adr/0002-gestionnaire-de-paquets-pnpm.md) | Gestionnaire de paquets Node | Accepté |
 
 ## État du projet
 
