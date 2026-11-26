@@ -69,6 +69,7 @@ Aella traverse le marché. Rien d'autre à dire.`;
 
       expect(result.frontmatter).toEqual({});
       expect(result.body).toBe(note);
+      expect(result.valid).toBe(true);
     });
   });
 
@@ -93,6 +94,26 @@ Aella traverse le marché de Kassen.`;
         },
       });
       expect(result.body).toBe("Aella traverse le marché de Kassen.");
+      expect(result.valid).toBe(true);
+    });
+  });
+
+  describe("frontmatter YAML invalide", () => {
+    it("renvoie un frontmatter vide, body quand même, et valid=false", () => {
+      // YAML cassé : tabulation interdite en YAML, accolade non fermée
+      const note = `---
+title: [unclosed
+\tplotlines: bad indent
+---
+
+Corps malgré le YAML cassé.`;
+
+      const result = parseFrontmatter(note);
+
+      expect(result.frontmatter).toEqual({});
+      expect(result.valid).toBe(false);
+      // Le corps est quand même récupéré (au pire, la note reste lisible).
+      expect(result.body).toContain("Corps malgré le YAML cassé.");
     });
   });
 });

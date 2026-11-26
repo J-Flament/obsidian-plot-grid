@@ -20,10 +20,16 @@ import { load as yamlLoad } from "js-yaml";
  * Résultat du parsing d'une note markdown.
  */
 export interface ParsedNote {
-  /** Contenu du frontmatter désérialisé en objet. `{}` si pas de frontmatter. */
+  /** Contenu du frontmatter désérialisé en objet. `{}` si pas de frontmatter ou YAML invalide. */
   readonly frontmatter: Record<string, unknown>;
   /** Corps markdown de la note (tout ce qui suit le frontmatter). */
   readonly body: string;
+  /**
+   * `true` si la note n'avait pas de frontmatter, ou si le YAML était valide.
+   * `false` si un bloc frontmatter était présent mais que le YAML était invalide.
+   * L'appelant peut utiliser ce flag pour signaler la note comme « illisible ».
+   */
+  readonly valid: boolean;
 }
 
 /**
@@ -45,7 +51,7 @@ export interface ParsedNote {
 export function parseFrontmatter(note: string): ParsedNote {
   const match = note.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
   if (!match) {
-    return { frontmatter: {}, body: note };
+    return { frontmatter: {}, body: note, valid: true };
   }
 
   const yamlText = match[1];
@@ -55,16 +61,23 @@ export function parseFrontmatter(note: string): ParsedNote {
   const body = match[2].replace(/^\n/, "");
 
   let frontmatter: Record<string, unknown>;
+  let valid = true;
   try {
     const parsed = yamlLoad(yamlText);
-    frontmatter = parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      frontmatter = parsed as Record<string, unknown>;
+    } else {
+      // YAML valide mais pas un objet (ex: juste une chaîne, un tableau, un nombre).
+      // Cas théoriquement possible mais peu utile ; on traite comme invalide.
+      frontmatter = {};
+      valid = false;
+    }
   } catch {
     // YAML invalide : on renvoie un frontmatter vide pour ne pas planter la grille.
     // L'appelant pourra décider de signaler la note comme "frontmatter illisible".
     frontmatter = {};
+    valid = false;
   }
 
-  return { frontmatter, body };
+  return { frontmatter, body, valid };
 }
