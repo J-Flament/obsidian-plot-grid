@@ -129,4 +129,58 @@ describe("serializeFrontmatter", () => {
       expect(note).toBe("---\ntitle: La confrontation\n---\nLe corps de la note.");
     });
   });
+
+  describe("round-trip parse → serialize → parse", () => {
+    it("préserve un frontmatter simple après round-trip", () => {
+      const original = `---
+title: La confrontation
+---
+Le corps de la note.`;
+
+      const first = parseFrontmatter(original);
+      const serialized = serializeFrontmatter(first.frontmatter, first.body);
+      const second = parseFrontmatter(serialized);
+
+      expect(second.frontmatter).toEqual(first.frontmatter);
+      expect(second.body).toBe(first.body);
+      expect(second.valid).toBe(true);
+    });
+
+    it("préserve un frontmatter de scène (objet plotlines imbriqué) après round-trip", () => {
+      const original = `---
+title: La confrontation au marché
+plotlines:
+  romance: "Première rencontre, tension évidente"
+  enquete: "Théo repère l'indice volé"
+---
+Aella traverse le marché de Kassen.`;
+
+      const first = parseFrontmatter(original);
+      const serialized = serializeFrontmatter(first.frontmatter, first.body);
+      const second = parseFrontmatter(serialized);
+
+      expect(second.frontmatter).toEqual(first.frontmatter);
+      expect(second.body).toBe(first.body);
+    });
+
+    it("préserve un frontmatter avec tableau (Plotlines note) après round-trip", () => {
+      const original = `---
+plotlines:
+  - id: romance
+    name: Romance Aella/Théo
+    color: "#e05c5c"
+  - id: enquete
+    name: L'enquête
+    color: "#5c9ee0"
+---
+Corps de la note de config.`;
+
+      const first = parseFrontmatter(original);
+      const serialized = serializeFrontmatter(first.frontmatter, first.body);
+      const second = parseFrontmatter(serialized);
+
+      expect(second.frontmatter).toEqual(first.frontmatter);
+      expect(second.body).toBe(first.body);
+    });
+  });
 });
