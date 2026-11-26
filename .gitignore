@@ -1,0 +1,26 @@
+# Node / pnpm
+node_modules/
+.pnpm-store/
+
+# Build output (généré, pas versionné)
+main.js
+main.js.bak
+main.js.map
+*.bak
+
+# Tests / coverage
+coverage/
+.vitest/
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Vault de test local (si on clone un vault dans le repo pour essais)
+vault-test/

@@ -1,0 +1,10 @@
+{
+  "id": "plot-grid",
+  "name": "Plot Grid",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Visualisez vos scènes contre vos fils narratifs. Complément de Word-Smith, alternative libre à StoryLine, inspiré de Dabble.",
+  "author": "À compléter",
+  "authorUrl": "À compléter",
+  "isDesktopOnly": false
+}
