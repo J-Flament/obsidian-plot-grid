@@ -58,4 +58,41 @@ Corps de la note de config.`;
       expect(result.body).toBe("Corps de la note de config.");
     });
   });
+
+  describe("note sans frontmatter", () => {
+    it("renvoie un frontmatter vide et le corps = note entière", () => {
+      const note = `# Une scène sans frontmatter
+
+Aella traverse le marché. Rien d'autre à dire.`;
+
+      const result = parseFrontmatter(note);
+
+      expect(result.frontmatter).toEqual({});
+      expect(result.body).toBe(note);
+    });
+  });
+
+  describe("frontmatter de scène (objet plotlines imbriqué)", () => {
+    it("parse un frontmatter avec title + plotlines (objet clé→valeur)", () => {
+      const note = `---
+title: La confrontation au marché
+plotlines:
+  romance: "Première rencontre, tension évidente"
+  enquete: "Théo repère l'indice volé"
+---
+
+Aella traverse le marché de Kassen.`;
+
+      const result = parseFrontmatter(note);
+
+      expect(result.frontmatter).toEqual({
+        title: "La confrontation au marché",
+        plotlines: {
+          romance: "Première rencontre, tension évidente",
+          enquete: "Théo repère l'indice volé",
+        },
+      });
+      expect(result.body).toBe("Aella traverse le marché de Kassen.");
+    });
+  });
 });
