@@ -119,18 +119,18 @@ Corps malgré le YAML cassé.`;
 });
 
 describe("serializeFrontmatter", () => {
-  describe("cas nominal", () => {
+  describe("cas nominal (sans document, frontmatter neuf)", () => {
     it("reconstruit une note avec frontmatter + body", () => {
       const frontmatter = { title: "La confrontation" };
       const body = "Le corps de la note.";
 
-      const note = serializeFrontmatter(frontmatter, body);
+      const note = serializeFrontmatter(null, frontmatter, body);
 
       expect(note).toBe("---\ntitle: La confrontation\n---\nLe corps de la note.");
     });
   });
 
-  describe("round-trip parse → serialize → parse", () => {
+  describe("round-trip parse → serialize → parse (avec document)", () => {
     it("préserve un frontmatter simple après round-trip", () => {
       const original = `---
 title: La confrontation
@@ -138,7 +138,7 @@ title: La confrontation
 Le corps de la note.`;
 
       const first = parseFrontmatter(original);
-      const serialized = serializeFrontmatter(first.frontmatter, first.body);
+      const serialized = serializeFrontmatter(first.document, first.frontmatter, first.body);
       const second = parseFrontmatter(serialized);
 
       expect(second.frontmatter).toEqual(first.frontmatter);
@@ -149,14 +149,13 @@ Le corps de la note.`;
     it("préserve un frontmatter de scène (objet plotlines imbriqué) après round-trip", () => {
       const original = `---
 title: La confrontation au marché
-plotlines:
-  romance: "Première rencontre, tension évidente"
-  enquete: "Théo repère l'indice volé"
+plotline-romance: "Première rencontre, tension évidente"
+plotline-enquete: "Théo repère l'indice volé"
 ---
 Aella traverse le marché de Kassen.`;
 
       const first = parseFrontmatter(original);
-      const serialized = serializeFrontmatter(first.frontmatter, first.body);
+      const serialized = serializeFrontmatter(first.document, first.frontmatter, first.body);
       const second = parseFrontmatter(serialized);
 
       expect(second.frontmatter).toEqual(first.frontmatter);
@@ -176,11 +175,29 @@ plotlines:
 Corps de la note de config.`;
 
       const first = parseFrontmatter(original);
-      const serialized = serializeFrontmatter(first.frontmatter, first.body);
+      const serialized = serializeFrontmatter(first.document, first.frontmatter, first.body);
       const second = parseFrontmatter(serialized);
 
       expect(second.frontmatter).toEqual(first.frontmatter);
       expect(second.body).toBe(first.body);
+    });
+
+    it("préserve les quotes originales des valeurs non modifiées (TECH-01)", () => {
+      // Cas clé de TECH-01 : si l'utilisateur a écrit `plotline-enquete: "Indice"`
+      // avec des quotes, et qu'on modifie un autre beat, les quotes de l'autre
+      // clé doivent être préservées.
+      const original = `---
+title: La confrontation
+plotline-romance: "Première rencontre"
+plotline-enquete: "Indice"
+---
+Corps.`;
+
+      const first = parseFrontmatter(original);
+      // On ne modifie rien — le round-trip doit préserver le formatage exact.
+      const serialized = serializeFrontmatter(first.document, first.frontmatter, first.body);
+
+      expect(serialized).toBe(original);
     });
   });
 });

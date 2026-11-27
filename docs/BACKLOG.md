@@ -70,13 +70,10 @@ Les frictions identifiées pendant le jalon 3 (retour utilisateur) :
 
 ## Architecture / Technique
 
-### TECH-01 — Round-trip YAML préservant le formatage
+### TECH-01 — Round-trip YAML préservant le formatage ✅ TRAITÉ
 
-**Problème** : `js-yaml` normalise le formatage (quotes, ordre des clés). L'utilisateur·ice qui édite le YAML à la main peut voir le formatage changer après une édition via le plugin (cf. cycle TDD 7).
-
-**Piste** : Utiliser le package `yaml` (eemeli/yaml) qui préserve le formatage source. Plus lourd mais plus poli.
-
-**Effort estimé** : faible (remplacement de js-yaml par yaml), à valider sur les tests round-trip existants.
+Traité par l'ADR 0005 (jalon 5, mouvement 1). Migration de `js-yaml` vers le
+package `yaml` qui préserve le formatage source via l'AST `Document`.
 
 ### TECH-02 — Tests E2E de la vue via Obsidian
 

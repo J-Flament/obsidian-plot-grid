@@ -81,18 +81,29 @@ export function setSceneBeat(
   text: string,
 ): string {
   const parsed = parseFrontmatter(note);
-
-  // Travaille sur une copie du frontmatter (parsed.frontmatter est readonly).
-  const fm: Record<string, unknown> = { ...parsed.frontmatter };
   const key = `${PLOTLINE_KEY_PREFIX}${plotlineId}`;
 
+  // Cas 1 : on a un Document original → on le modifie en place pour préserver
+  // le formatage des autres clés (quotes, ordre, commentaires). C'est la voie
+  // privilégiée pour TECH-01.
+  if (parsed.document) {
+    if (text.length === 0) {
+      parsed.document.delete(key);
+    } else {
+      parsed.document.set(key, text);
+    }
+    return serializeFrontmatter(parsed.document, parsed.frontmatter, parsed.body);
+  }
+
+  // Cas 2 : pas de Document (note sans frontmatter, ou YAML invalide).
+  // On reconstruit un frontmatter à partir de l'objet frontmatter existant.
+  const fm: Record<string, unknown> = { ...parsed.frontmatter };
   if (text.length === 0) {
     delete fm[key];
   } else {
     fm[key] = text;
   }
-
-  return serializeFrontmatter(fm, parsed.body);
+  return serializeFrontmatter(null, fm, parsed.body);
 }
 
 /** Préfixe des clés de beat dans le frontmatter. Voir ADR 0003. */

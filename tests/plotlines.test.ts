@@ -20,6 +20,7 @@ import type { ParsedNote } from "../src/core/frontmatter";
 describe("parsePlotlines", () => {
   /** Helper : construit un ParsedNote minimal. */
   const makeNote = (frontmatter: Record<string, unknown>): ParsedNote => ({
+    document: null,
     frontmatter,
     body: "",
     valid: true,
@@ -47,6 +48,7 @@ describe("parsePlotlines", () => {
   describe("note invalide", () => {
     it("signale un frontmatter invalide (note entière)", () => {
       const result = parsePlotlines({
+        document: null,
         frontmatter: {},
         body: "",
         valid: false,
