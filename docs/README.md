@@ -8,6 +8,7 @@ Plugin Obsidian de structuration narrative pour auteurs « entre plotter et pant
 |---|---|
 | [`VISION.md`](./VISION.md) | Vision, usage cible, manque à combler, inspiration, principes de conception. À lire en premier. |
 | [`SPEC.md`](./SPEC.md) | Spécification fonctionnelle v0.1 : user stories, critères d'acceptation, périmètre. |
+| [`SPEC-jalon6.md`](./SPEC-jalon6.md) | Spécification du brainstorm standalone (jalon 6). |
 | [`TECHNICAL.md`](./TECHNICAL.md) | Stack technique, architecture, modèle de données, API Obsidian mobilisée, risques. |
 | [`ROADMAP.md`](./ROADMAP.md) | Jalons, mouvements (versions), méta-pratiques de gestion de projet. |
 | [`BACKLOG.md`](./BACKLOG.md) | Pistes d'amélioration post-MVP identifiées pendant le dev (UX, technique, données). |
