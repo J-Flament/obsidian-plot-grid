@@ -9,22 +9,39 @@ import { analyzeGaps, type Gaps } from "../core/gaps";
 import { detectPlotlines } from "../core/plotlineDetector";
 import { serializeFrontmatter } from "../core/frontmatter";
 import { movePlotline, type MoveDirection } from "../core/plotlineEditor";
+import {
+  parseBrainstorm,
+  addBeat,
+  updateBeat,
+  removeBeat,
+  type BrainstormBeat,
+  type ParsedBrainstorm,
+} from "../core/brainstorm";
 import type { GridModel } from "../core/types";
 
 /**
  * Vue Plot Grid — panneau principal du plugin.
  *
- * Affiche une grille scène × fil narratif. La grille est lue depuis le dossier
- * manuscrit (settings.manuscriptFolder) et la note de config des plotlines
- * (settings.plotlinesNotePath), puis assemblée via le cœur (src/core/).
+ * Deux modes :
+ * - mode manuscript (par défaut) : grille scène × fil, lue depuis le dossier
+ *   manuscrit (settings.manuscriptFolder) et la note Plotlines.
+ * - mode brainstorm (jalon 6) : beats libres empilés par colonne, lus depuis
+ *   une note markdown unique avec `type: plot-grid-brainstorm`.
  *
  * Voir :
  * - docs/SPEC.md (US-02 pour l'affichage, US-05 pour la signalétique)
- * - docs/ROADMAP.md (jalon 3, sous-étape 3)
+ * - docs/SPEC-jalon6.md (brainstorm standalone)
+ * - docs/ROADMAP.md (jalon 3 et jalon 6)
  */
 export class GridView extends ItemView {
   private grid: GridModel | null = null;
   private gaps: Gaps | null = null;
+  /**
+   * Chemin de la note brainstorm en cours d'affichage. `null` = mode
+   * manuscript (comportement par défaut). Défini via l'état de la vue
+   * (eState.brainstormPath) à l'ouverture par `openBrainstormView`.
+   */
+  private brainstormPath: string | null = null;
 
   constructor(leaf: WorkspaceLeaf, private readonly plugin: PlotGridPlugin) {
     super(leaf);
@@ -43,6 +60,12 @@ export class GridView extends ItemView {
   }
 
   override async onOpen(): Promise<void> {
+    // L'état (brainstormPath) est défini via setState par openBrainstormView
+    // avant que onOpen ne s'exécute. On lit l'état initial ici.
+    const state = this.getState();
+    if (typeof state.brainstormPath === "string") {
+      this.brainstormPath = state.brainstormPath;
+    }
     await this.refreshGrid();
     this.registerLiveEvents();
   }
@@ -50,6 +73,20 @@ export class GridView extends ItemView {
   override async onClose(): Promise<void> {
     // Les écoutes enregistrées via this.registerEvent sont automatiquement
     // détachées par Obsidian à la fermeture de la vue. Rien à faire ici.
+  }
+
+  override getState(): Record<string, unknown> {
+    return { ...super.getState(), brainstormPath: this.brainstormPath };
+  }
+
+  override async setState(state: unknown, result: import("obsidian").ViewStateResult): Promise<void> {
+    if (state && typeof state === "object" && "brainstormPath" in state) {
+      const path = (state as Record<string, unknown>).brainstormPath;
+      this.brainstormPath = typeof path === "string" ? path : null;
+    }
+    await super.setState(state, result);
+    result.history = true;
+    await this.refreshGrid();
   }
 
   /**
@@ -127,6 +164,14 @@ export class GridView extends ItemView {
    */
   async refreshGrid(): Promise<void> {
     const { vault } = this.app;
+
+    // Mode brainstorm : si un chemin de brainstorm est défini, on affiche ce
+    // brainstorm plutôt que le manuscrit.
+    if (this.brainstormPath) {
+      await this.refreshBrainstorm();
+      return;
+    }
+
     const { manuscriptFolder, plotlinesNotePath } = this.plugin.settings;
 
     // Lecture de la note de config des plotlines.
@@ -292,6 +337,229 @@ export class GridView extends ItemView {
     try {
       await vault.process(file, (data: string) => movePlotline(data, id, direction));
       // Le live update rafraîchira la grille automatiquement via metadataCache.
+    } catch (err) {
+      new Notice(`Plot Grid : ${String(err instanceof Error ? err.message : err)}`);
+    }
+  }
+
+  /**
+   * Rafraîchit la grille en mode brainstorm (jalon 6).
+   * Lit la note brainstorm et l'affiche en colonnes de beats.
+   */
+  private async refreshBrainstorm(): Promise<void> {
+    if (!this.brainstormPath) return;
+    const file = this.app.vault.getAbstractFileByPath(this.brainstormPath);
+    if (!(file instanceof TFile)) {
+      this.renderError({
+        message: `Brainstorm introuvable : « ${this.brainstormPath} ».`,
+      });
+      return;
+    }
+    const content = await this.app.vault.read(file);
+    const parsed = parseBrainstorm(content);
+    if (!parsed.valid) {
+      this.renderError({
+        message: `Note brainstorm invalide : ${parsed.errors.join(" ")}`,
+      });
+      return;
+    }
+    this.renderBrainstorm(parsed);
+  }
+
+  /**
+   * Affiche le brainstorm : colonnes de beats, pas de colonne Scène.
+   */
+  private renderBrainstorm(parsed: ParsedBrainstorm): void {
+    const container = this.containerEl.children[1] as HTMLElement;
+    container.empty();
+
+    // Titre du brainstorm
+    if (parsed.title) {
+      container.createEl("h3", { text: parsed.title, cls: "plot-grid-brainstorm-title" });
+    }
+
+    if (parsed.plotlines.length === 0) {
+      container.createEl("p", {
+        text: "Aucun fil narratif. Utilisez « Plot Grid: Ajouter un fil au brainstorm » pour en créer un.",
+        cls: "plot-grid-error",
+      });
+      return;
+    }
+
+    // Conteneur des colonnes (flex horizontal, scroll si débordement).
+    const columns = container.createDiv({ cls: "plot-grid-brainstorm-columns" });
+
+    // Une colonne par fil, + une colonne « Orphelins » si nécessaire.
+    for (const [idx, plotline] of parsed.plotlines.entries()) {
+      this.renderBrainstormColumn(columns, parsed, plotline, idx);
+    }
+
+    // Colonne « Sans fil » pour les beats orphelins (Q-BS-02).
+    if (parsed.orphanBeats.length > 0) {
+      this.renderOrphanColumn(columns, parsed);
+    }
+  }
+
+  /** Affiche une colonne de beats pour un fil donné. */
+  private renderBrainstormColumn(
+    parent: HTMLElement,
+    parsed: ParsedBrainstorm,
+    plotline: { id: string; name: string; color: string },
+    idx: number,
+  ): void {
+    const column = parent.createDiv({ cls: "plot-grid-brainstorm-column" });
+    column.style.borderTop = `4px solid ${plotline.color}`;
+
+    // En-tête : nom + boutons ←/→ (réutilise UX-06).
+    const header = column.createDiv({ cls: "plot-grid-plotline-header" });
+    header.createSpan({ text: plotline.name });
+    const buttons = header.createDiv({ cls: "plot-grid-plotline-buttons" });
+    buttons.createEl(
+      "button",
+      { text: "←", cls: "plot-grid-arrow", attr: { title: "Reculer ce fil" } },
+      (btn) => {
+        btn.disabled = idx === 0;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          void this.movePlotlineInBrainstorm(plotline.id, "up");
+        });
+      },
+    );
+    buttons.createEl(
+      "button",
+      { text: "→", cls: "plot-grid-arrow", attr: { title: "Avancer ce fil" } },
+      (btn) => {
+        btn.disabled = idx === parsed.plotlines.length - 1;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          void this.movePlotlineInBrainstorm(plotline.id, "down");
+        });
+      },
+    );
+
+    // Beats de ce fil (dans l'ordre du frontmatter).
+    const beats = parsed.beats.filter((b) => b.plotline === plotline.id);
+    const beatsList = column.createDiv({ cls: "plot-grid-brainstorm-beats" });
+    for (const beat of beats) {
+      this.renderBeatCard(beatsList, beat);
+    }
+
+    // Bouton « + » en bas de colonne (BS-05).
+    column.createEl("button", { text: "+ Ajouter un beat", cls: "plot-grid-add-beat" }, (btn) => {
+      btn.addEventListener("click", () => {
+        void this.addBeatToBrainstorm(plotline.id);
+      });
+    });
+  }
+
+  /** Affiche la colonne « Sans fil » pour les beats orphelins. */
+  private renderOrphanColumn(parent: HTMLElement, parsed: ParsedBrainstorm): void {
+    const column = parent.createDiv({ cls: "plot-grid-brainstorm-column plot-grid-orphans" });
+    const header = column.createDiv({ cls: "plot-grid-plotline-header" });
+    header.createSpan({ text: "Sans fil", cls: "plot-grid-badge" });
+    const beatsList = column.createDiv({ cls: "plot-grid-brainstorm-beats" });
+    for (const beat of parsed.orphanBeats) {
+      this.renderBeatCard(beatsList, beat);
+    }
+  }
+
+  /** Affiche une carte de beat (texte éditable + bouton ✕). */
+  private renderBeatCard(parent: HTMLElement, beat: BrainstormBeat): void {
+    const card = parent.createDiv({ cls: "plot-grid-beat-card" });
+    const text = card.createDiv({ cls: "plot-grid-beat-text", text: beat.text });
+    // Édition inline (BS-04)
+    text.addEventListener("click", () => {
+      this.editBeatCard(text, beat.id);
+    });
+    // Bouton ✕ (BS-06)
+    card.createEl("button", { text: "✕", cls: "plot-grid-beat-remove" }, (btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        void this.removeBeatFromBrainstorm(beat.id);
+      });
+    });
+  }
+
+  /** Édition inline d'un beat (BS-04). */
+  private editBeatCard(textEl: HTMLElement, beatId: string): void {
+    const currentText = textEl.getText();
+    const parent = textEl.parentElement;
+    if (!parent) return;
+    parent.empty();
+    const textarea = parent.createEl("textarea", { cls: "plot-grid-editor" });
+    textarea.value = currentText;
+    textarea.focus();
+    textarea.select();
+
+    const commit = async () => {
+      const newText = textarea.value;
+      if (newText !== currentText) {
+        await this.updateBeatInBrainstorm(beatId, newText);
+      } else {
+        await this.refreshBrainstorm();
+      }
+    };
+
+    textarea.addEventListener("keydown", (ev: KeyboardEvent) => {
+      if (ev.key === "Enter" && !ev.shiftKey) {
+        ev.preventDefault();
+        void commit();
+      } else if (ev.key === "Escape") {
+        ev.preventDefault();
+        void this.refreshBrainstorm();
+      }
+    });
+    textarea.addEventListener("blur", () => {
+      void commit();
+    });
+  }
+
+  /** Ajoute un beat à un fil du brainstorm (BS-05). */
+  private async addBeatToBrainstorm(plotlineId: string): Promise<void> {
+    if (!this.brainstormPath) return;
+    const file = this.app.vault.getAbstractFileByPath(this.brainstormPath);
+    if (!(file instanceof TFile)) return;
+    try {
+      // Ajoute un beat vide, l'utilisateur l'éditera ensuite.
+      await this.app.vault.process(file, (data) =>
+        addBeat(data, plotlineId, "Nouveau beat"),
+      );
+    } catch (err) {
+      new Notice(`Plot Grid : ${String(err instanceof Error ? err.message : err)}`);
+    }
+  }
+
+  /** Modifie le texte d'un beat (BS-04). */
+  private async updateBeatInBrainstorm(beatId: string, text: string): Promise<void> {
+    if (!this.brainstormPath) return;
+    const file = this.app.vault.getAbstractFileByPath(this.brainstormPath);
+    if (!(file instanceof TFile)) return;
+    try {
+      await this.app.vault.process(file, (data) => updateBeat(data, beatId, text));
+    } catch (err) {
+      new Notice(`Plot Grid : ${String(err instanceof Error ? err.message : err)}`);
+    }
+  }
+
+  /** Supprime un beat (BS-06). */
+  private async removeBeatFromBrainstorm(beatId: string): Promise<void> {
+    if (!this.brainstormPath) return;
+    const file = this.app.vault.getAbstractFileByPath(this.brainstormPath);
+    if (!(file instanceof TFile)) return;
+    try {
+      await this.app.vault.process(file, (data) => removeBeat(data, beatId));
+    } catch (err) {
+      new Notice(`Plot Grid : ${String(err instanceof Error ? err.message : err)}`);
+    }
+  }
+
+  /** Réordonne un fil dans le brainstorm (BS-07, réutilise movePlotline). */
+  private async movePlotlineInBrainstorm(id: string, direction: MoveDirection): Promise<void> {
+    if (!this.brainstormPath) return;
+    const file = this.app.vault.getAbstractFileByPath(this.brainstormPath);
+    if (!(file instanceof TFile)) return;
+    try {
+      await this.app.vault.process(file, (data) => movePlotline(data, id, direction));
     } catch (err) {
       new Notice(`Plot Grid : ${String(err instanceof Error ? err.message : err)}`);
     }

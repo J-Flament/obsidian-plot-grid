@@ -122,6 +122,84 @@
   padding: 6px 12px;
 }
 
+/* === Brainstorm (jalon 6) === */
+
+.plot-grid-brainstorm-title {
+  margin: 8px 16px;
+  color: var(--text-normal);
+}
+
+.plot-grid-brainstorm-columns {
+  display: flex;
+  gap: 12px;
+  padding: 8px;
+  overflow-x: auto;
+  height: calc(100% - 40px);
+}
+
+.plot-grid-brainstorm-column {
+  flex: 0 0 280px;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-secondary);
+  border-radius: 4px;
+  padding: 8px;
+  min-height: 100px;
+}
+
+.plot-grid-brainstorm-column.plot-grid-orphans {
+  opacity: 0.7;
+  border: 1px dashed var(--background-modifier-border);
+}
+
+.plot-grid-brainstorm-beats {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+  overflow-y: auto;
+}
+
+.plot-grid-beat-card {
+  position: relative;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 3px;
+  padding: 8px;
+  /* UX-07 : cible tactile confortable. */
+  min-height: 44px;
+}
+
+.plot-grid-beat-text {
+  cursor: text;
+  white-space: pre-wrap;
+  padding-right: 20px; /* place pour le bouton ✕ */
+}
+
+.plot-grid-beat-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 0 4px !important;
+  font-size: 0.8em;
+  line-height: 1;
+  min-width: 18px;
+  min-height: 18px;
+  background: transparent;
+  opacity: 0.4;
+}
+
+.plot-grid-beat-card:hover .plot-grid-beat-remove {
+  opacity: 1;
+}
+
+.plot-grid-add-beat {
+  margin-top: 4px;
+  padding: 6px !important;
+  width: 100%;
+}
+
 .plot-grid-editor {
   width: 100%;
   min-height: 60px;

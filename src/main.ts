@@ -7,6 +7,8 @@ import { readPlotlines } from "./views/readPlotlines";
 import { removePlotline } from "./core/plotlineEditor";
 import { parsePlotlines } from "./core/plotlines";
 import { parseFrontmatter } from "./core/frontmatter";
+import { BrainstormCreateModal } from "./views/BrainstormCreateModal";
+import { openBrainstormCommand } from "./views/BrainstormOpenModal";
 import { DEFAULT_SETTINGS, type PlotGridSettings } from "./settings";
 import { COMMAND_OPEN_PLOT_GRID, VIEW_TYPE_PLOT_GRID } from "./constants";
 
@@ -108,6 +110,22 @@ export default class PlotGridPlugin extends Plugin {
             void this.confirmDeletePlotline(chosen);
           },
         ).open();
+      },
+    });
+
+    // Jalon 6 : commandes brainstorm standalone.
+    this.addCommand({
+      id: "create-brainstorm",
+      name: "Créer un brainstorm",
+      callback: () => {
+        new BrainstormCreateModal(this.app, this).open();
+      },
+    });
+    this.addCommand({
+      id: "open-brainstorm",
+      name: "Ouvrir un brainstorm",
+      callback: () => {
+        void openBrainstormCommand(this.app, this);
       },
     });
 
@@ -226,6 +244,34 @@ export default class PlotGridPlugin extends Plugin {
       type: VIEW_TYPE_PLOT_GRID,
       active: true,
     });
+    await workspace.revealLeaf(leaf);
+  }
+
+  /**
+   * Ouvre la vue Plot Grid en mode brainstorm sur une note donnée (jalon 6).
+   *
+   * La même vue `GridView` sert aux deux modes (manuscrit et brainstorm). On
+   * passe le fichier brainstorm via l'état de la vue (`eState`), et la vue
+   * s'adapte en fonction de la présence ou non d'un brainstorm.
+   */
+  async openBrainstormView(file: TFile): Promise<void> {
+    const { workspace } = this.app;
+    const existing = workspace.getLeavesOfType(VIEW_TYPE_PLOT_GRID);
+    let leaf = existing[0];
+    if (!leaf) {
+      leaf = workspace.getLeaf(false);
+      await leaf.setViewState({
+        type: VIEW_TYPE_PLOT_GRID,
+        active: true,
+        state: { brainstormPath: file.path },
+      });
+    } else {
+      await leaf.setViewState({
+        type: VIEW_TYPE_PLOT_GRID,
+        active: true,
+        state: { brainstormPath: file.path },
+      });
+    }
     await workspace.revealLeaf(leaf);
   }
 
