@@ -10,6 +10,7 @@ Plugin Obsidian de structuration narrative pour auteurs « entre plotter et pant
 | [`SPEC.md`](./SPEC.md) | Spécification fonctionnelle v0.1 : user stories, critères d'acceptation, périmètre. |
 | [`TECHNICAL.md`](./TECHNICAL.md) | Stack technique, architecture, modèle de données, API Obsidian mobilisée, risques. |
 | [`ROADMAP.md`](./ROADMAP.md) | Jalons, mouvements (versions), méta-pratiques de gestion de projet. |
+| [`BACKLOG.md`](./BACKLOG.md) | Pistes d'amélioration post-MVP identifiées pendant le dev (UX, technique, données). |
 | [`VAULT-TEST.md`](./VAULT-TEST.md) | Guide du vault de test (à `/tmp/opencode/plot-grid-test-vault`) pour charger le plugin en dev. |
 
 ## Décisions d'architecture (ADR)
