@@ -3,7 +3,7 @@ import { GridView } from "./views/GridView";
 import { PlotGridSettingTab } from "./settings/PlotGridSettingTab";
 import { PlotlineEditorModal } from "./views/PlotlineEditorModal";
 import { PlotlinePickerModal } from "./views/PlotlinePickerModal";
-import { readPlotlines } from "./views/readPlotlines";
+import { readPlotlines, readPlotlinesForNote } from "./views/readPlotlines";
 import { removePlotline } from "./core/plotlineEditor";
 import { parsePlotlines } from "./core/plotlines";
 import { parseFrontmatter } from "./core/frontmatter";
@@ -129,6 +129,41 @@ export default class PlotGridPlugin extends Plugin {
       },
     });
 
+    // BS-08 : gestion des plotlines du brainstorm courant.
+    // checkCallback : la commande ne s'affiche que si un brainstorm est ouvert.
+    this.addCommand({
+      id: "add-plotline-brainstorm",
+      name: "Ajouter un fil au brainstorm",
+      checkCallback: (checking): boolean | void => {
+        const path = this.getOpenBrainstormPath();
+        if (!path) return false;
+        if (checking) return true;
+        new PlotlineEditorModal(this.app, this, "create", undefined, () => {
+          void this.refreshOpenGridView();
+        }, path).open();
+      },
+    });
+    this.addCommand({
+      id: "edit-plotline-brainstorm",
+      name: "Modifier un fil du brainstorm",
+      checkCallback: (checking): boolean | void => {
+        const path = this.getOpenBrainstormPath();
+        if (!path) return false;
+        if (checking) return true;
+        void this.openEditPlotlinePickerForBrainstorm(path);
+      },
+    });
+    this.addCommand({
+      id: "delete-plotline-brainstorm",
+      name: "Supprimer un fil du brainstorm",
+      checkCallback: (checking): boolean | void => {
+        const path = this.getOpenBrainstormPath();
+        if (!path) return false;
+        if (checking) return true;
+        void this.openDeletePlotlinePickerForBrainstorm(path);
+      },
+    });
+
     // UX-02/04 : injecte du CSS pour colorer les Properties plotline-xxx dans
     // toutes les scènes. Réinjecte quand la note Plotlines change.
     await this.injectPlotlineStyles();
@@ -142,19 +177,22 @@ export default class PlotGridPlugin extends Plugin {
   }
 
   /** Demande confirmation puis supprime un fil narratif via vault.process. */
-  private async confirmDeletePlotline(plotline: { id: string; name: string }): Promise<void> {
+  private async confirmDeletePlotline(
+    plotline: { id: string; name: string },
+    targetPath?: string,
+  ): Promise<void> {
     const confirmed = window.confirm(
       `Supprimer le fil « ${plotline.name} » (${plotline.id}) ?\n\n` +
-        `Les beats plotline-${plotline.id} présents dans les scènes NE SERONT PAS supprimés ` +
+        `Les beats rattachés NE SERONT PAS supprimés ` +
         `(vous pourrez les nettoyer à la main).`,
     );
     if (!confirmed) return;
 
     const { vault } = this.app;
-    const { plotlinesNotePath } = this.settings;
-    const file = vault.getAbstractFileByPath(plotlinesNotePath);
+    const path = targetPath ?? this.settings.plotlinesNotePath;
+    const file = vault.getAbstractFileByPath(path);
     if (!(file instanceof TFile)) {
-      new Notice(`Plot Grid : note « ${plotlinesNotePath} » introuvable.`);
+      new Notice(`Plot Grid : note « ${path} » introuvable.`);
       return;
     }
     try {
@@ -224,6 +262,59 @@ export default class PlotGridPlugin extends Plugin {
         await view.refreshGrid();
       }
     }
+  }
+
+  /**
+   * Renvoie le chemin du brainstorm affiché dans la vue Plot Grid ouverte,
+   * ou null si aucune vue n'est ouverte ou si elle est en mode manuscript.
+   * Utilisé par les commandes « Ajouter/Modifier/Supprimer un fil au brainstorm »
+   * pour ne s'afficher que quand un brainstorm est actif.
+   */
+  private getOpenBrainstormPath(): string | null {
+    const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_PLOT_GRID);
+    for (const leaf of leaves) {
+      const view = leaf.view;
+      if (view instanceof GridView) {
+        return view.brainstormPath;
+      }
+    }
+    return null;
+  }
+
+  /** Ouvre le picker de fil à modifier pour le brainstorm courant. */
+  private async openEditPlotlinePickerForBrainstorm(path: string): Promise<void> {
+    const result = await readPlotlinesForNote(this.app, path);
+    if (!result.plotlines || result.plotlines.length === 0) {
+      new Notice(`Plot Grid : aucun fil à modifier. ${result.errors.join(" ")}`);
+      return;
+    }
+    new PlotlinePickerModal(
+      this.app,
+      result.plotlines,
+      "Sélectionnez le fil à modifier",
+      (chosen) => {
+        new PlotlineEditorModal(this.app, this, "edit", chosen, () => {
+          void this.refreshOpenGridView();
+        }, path).open();
+      },
+    ).open();
+  }
+
+  /** Ouvre le picker de fil à supprimer pour le brainstorm courant. */
+  private async openDeletePlotlinePickerForBrainstorm(path: string): Promise<void> {
+    const result = await readPlotlinesForNote(this.app, path);
+    if (!result.plotlines || result.plotlines.length === 0) {
+      new Notice(`Plot Grid : aucun fil à supprimer. ${result.errors.join(" ")}`);
+      return;
+    }
+    new PlotlinePickerModal(
+      this.app,
+      result.plotlines,
+      "Sélectionnez le fil à supprimer",
+      (chosen) => {
+        void this.confirmDeletePlotline(chosen, path);
+      },
+    ).open();
   }
 
   /**

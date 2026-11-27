@@ -41,7 +41,7 @@ export class GridView extends ItemView {
    * manuscript (comportement par défaut). Défini via l'état de la vue
    * (eState.brainstormPath) à l'ouverture par `openBrainstormView`.
    */
-  private brainstormPath: string | null = null;
+  brainstormPath: string | null = null;
 
   constructor(leaf: WorkspaceLeaf, private readonly plugin: PlotGridPlugin) {
     super(leaf);

@@ -31,6 +31,12 @@ export class PlotlineEditorModal extends Modal {
     private readonly mode: "create" | "edit",
     private readonly existing?: Plotline,
     private readonly onSaved?: () => void,
+    /**
+     * Chemin de la note cible pour la modification. Par défaut, la note
+     * Plotlines globale (settings.plotlinesNotePath). Pour les brainstorms,
+     * on passe le chemin de la note brainstorm courante.
+     */
+    private readonly targetNotePath?: string,
   ) {
     super(app);
     if (mode === "edit" && existing) {
@@ -142,11 +148,12 @@ export class PlotlineEditorModal extends Modal {
   private async save(): Promise<void> {
     const input: PlotlineInput = { id: this.id, name: this.name, color: this.color };
     const { vault } = this.app;
-    const { plotlinesNotePath } = this.plugin.settings;
+    // targetNotePath (brainstorm) ou note Plotlines globale par défaut.
+    const targetPath = this.targetNotePath ?? this.plugin.settings.plotlinesNotePath;
 
-    const file = vault.getAbstractFileByPath(plotlinesNotePath);
+    const file = vault.getAbstractFileByPath(targetPath);
     if (!(file instanceof TFile)) {
-      new Notice(`Plot Grid : note « ${plotlinesNotePath} » introuvable.`);
+      new Notice(`Plot Grid : note « ${targetPath} » introuvable.`);
       return;
     }
 
