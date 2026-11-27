@@ -1,8 +1,10 @@
-import { Notice, Plugin } from "obsidian";
+import { Notice, Plugin, TFile } from "obsidian";
 import { GridView } from "./views/GridView";
 import { PlotGridSettingTab } from "./settings/PlotGridSettingTab";
 import { PlotlineEditorModal } from "./views/PlotlineEditorModal";
-import { PlotlineDeleteModal, readPlotlines } from "./views/PlotlineDeleteModal";
+import { PlotlinePickerModal } from "./views/PlotlinePickerModal";
+import { readPlotlines } from "./views/readPlotlines";
+import { removePlotline } from "./core/plotlineEditor";
 import { DEFAULT_SETTINGS, type PlotGridSettings } from "./settings";
 import { COMMAND_OPEN_PLOT_GRID, VIEW_TYPE_PLOT_GRID } from "./constants";
 
@@ -69,21 +71,17 @@ export default class PlotGridPlugin extends Plugin {
       callback: async () => {
         const result = await readPlotlines(this.app, this);
         if (!result.plotlines || result.plotlines.length === 0) {
-          new Notice(
-            `Plot Grid : aucun fil à modifier. ${result.errors.join(" ")}`,
-          );
+          new Notice(`Plot Grid : aucun fil à modifier. ${result.errors.join(" ")}`);
           return;
         }
-        // TODO: idéalement un FuzzySuggestModal pour choisir le fil, puis
-        // ouvrir PlotlineEditorModal en mode edit. Pour l'instant, on ouvre
-        // directement le modal d'édition sur le premier fil (MVP simplifié).
-        new PlotlineEditorModal(
+        new PlotlinePickerModal(
           this.app,
-          this,
-          "edit",
-          result.plotlines[0],
-          () => {
-            void this.refreshOpenGridView();
+          result.plotlines,
+          "Sélectionnez le fil narratif à modifier",
+          (chosen) => {
+            new PlotlineEditorModal(this.app, this, "edit", chosen, () => {
+              void this.refreshOpenGridView();
+            }).open();
           },
         ).open();
       },
@@ -94,16 +92,44 @@ export default class PlotGridPlugin extends Plugin {
       callback: async () => {
         const result = await readPlotlines(this.app, this);
         if (!result.plotlines || result.plotlines.length === 0) {
-          new Notice(
-            `Plot Grid : aucun fil à supprimer. ${result.errors.join(" ")}`,
-          );
+          new Notice(`Plot Grid : aucun fil à supprimer. ${result.errors.join(" ")}`);
           return;
         }
-        new PlotlineDeleteModal(this.app, this, result.plotlines, () => {
-          void this.refreshOpenGridView();
-        }).open();
+        new PlotlinePickerModal(
+          this.app,
+          result.plotlines,
+          "Sélectionnez le fil narratif à supprimer",
+          (chosen) => {
+            void this.confirmDeletePlotline(chosen);
+          },
+        ).open();
       },
     });
+  }
+
+  /** Demande confirmation puis supprime un fil narratif via vault.process. */
+  private async confirmDeletePlotline(plotline: { id: string; name: string }): Promise<void> {
+    const confirmed = window.confirm(
+      `Supprimer le fil « ${plotline.name} » (${plotline.id}) ?\n\n` +
+        `Les beats plotline-${plotline.id} présents dans les scènes NE SERONT PAS supprimés ` +
+        `(vous pourrez les nettoyer à la main).`,
+    );
+    if (!confirmed) return;
+
+    const { vault } = this.app;
+    const { plotlinesNotePath } = this.settings;
+    const file = vault.getAbstractFileByPath(plotlinesNotePath);
+    if (!(file instanceof TFile)) {
+      new Notice(`Plot Grid : note « ${plotlinesNotePath} » introuvable.`);
+      return;
+    }
+    try {
+      await vault.process(file, (data: string) => removePlotline(data, plotline.id));
+      new Notice(`Fil « ${plotline.name} » supprimé.`);
+      await this.refreshOpenGridView();
+    } catch (err) {
+      new Notice(`Plot Grid : ${String(err instanceof Error ? err.message : err)}`);
+    }
   }
 
   override onunload(): void {
