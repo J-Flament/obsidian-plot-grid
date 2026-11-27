@@ -108,6 +108,11 @@ export class GridView extends ItemView {
     const settings = plugin.settings;
 
     const isRelevant = (filePath: string): boolean => {
+      // En mode brainstorm : on rafraîchit seulement si le brainstorm change.
+      if (this.brainstormPath) {
+        return filePath === this.brainstormPath;
+      }
+      // En mode manuscript : plotlines + dossier manuscrit.
       if (filePath === settings.plotlinesNotePath) return true;
       const prefix = settings.manuscriptFolder
         ? (settings.manuscriptFolder.endsWith("/")
