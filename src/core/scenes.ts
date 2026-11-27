@@ -38,7 +38,10 @@ export interface SceneFile {
 export function parseScenes(files: readonly SceneFile[]): Scene[] {
   return files
     .map(toScene)
-    .sort((a, b) => a.path.localeCompare(b.path));
+    // Tri naturel (Q-04 de la SPEC) : `numeric: true` fait que "01-" < "02-"
+    // < "10-" même si certains environnements font du tri alphabétique pur.
+    // Cohérent avec l'usage Word-Smith (préfixes numériques de fichiers).
+    .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
 }
 
 function toScene(file: SceneFile): Scene {

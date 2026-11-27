@@ -258,4 +258,27 @@ Corps de la note.`;
       "plotline-enquete": "Indice volé",
     });
   });
+
+  it("trie les scènes en ordre naturel (01-, 02-, 10-, pas 1-, 10-, 2-)", () => {
+    // Noms avec préfixe numérique à deux chiffres : le tri alphabétique pur
+    // donnerait 01, 02, 10, 20, 9 (car "9" > "1" en alpha). Le tri naturel
+    // donne 01, 02, 09, 10, 20.
+    const files = [
+      { path: "Manuscrit/20-fin.md", content: "---\n---\n" },
+      { path: "Manuscrit/09-pivot.md", content: "---\n---\n" },
+      { path: "Manuscrit/01-debut.md", content: "---\n---\n" },
+      { path: "Manuscrit/10-milieu.md", content: "---\n---\n" },
+      { path: "Manuscrit/02-suite.md", content: "---\n---\n" },
+    ];
+
+    const scenes = parseScenes(files);
+
+    expect(scenes.map((s) => s.path)).toEqual([
+      "Manuscrit/01-debut.md",
+      "Manuscrit/02-suite.md",
+      "Manuscrit/09-pivot.md",
+      "Manuscrit/10-milieu.md",
+      "Manuscrit/20-fin.md",
+    ]);
+  });
 });

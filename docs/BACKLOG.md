@@ -8,12 +8,11 @@ Les éléments sont groupés par thème. Chacun peut donner lieu à un ADR quand
 
 Les frictions identifiées pendant le jalon 3 (retour utilisateur) :
 
-### UX-01 — Éditeur de fils narratifs intégré ✅ TRAITÉ (partiellement)
+### UX-01 — Éditeur de fils narratifs intégré ✅ TRAITÉ
 
-Traité par le jalon 5, mouvement 2. Modal d'ajout + modal de suppression avec
-color picker natif. La commande « Modifier » édite directement le 1er fil
-(simplification MVP) — à compléter avec un FuzzySuggestModal pour choisir
-le fil à modifier.
+Traité par le jalon 5, mouvement 2. Modal d'ajout + modal de modification +
+modal de suppression, tous avec FuzzySuggestModal pour choisir le fil
+(côté modifier et supprimer) et color picker natif (côté ajouter/modifier).
 
 ### UX-02 — Affichage enrichi des `plotline-xxx` dans le panneau Properties
 
@@ -39,13 +38,11 @@ le fil à modifier.
 
 ## UX — Vue Plot Grid
 
-### UX-05 — Tri naturel pour les noms de fichiers (Q-04 de la SPEC)
+### UX-05 — Tri naturel pour les noms de fichiers (Q-04 de la SPEC) ✅ TRAITÉ
 
-**Problème** : `01-`, `02-`, `10-` trient alphabétiquement → `01`, `10`, `2` au lieu de `01`, `02`, `10`. Word-Smith utilise les préfixes numériques, ses utilisateurs s'attendent au tri naturel.
-
-**Piste** : Implémenter un tri naturel (`localeCompare` avec option numeric) dans `parseScenes`. Ajouter un réglage « Tri naturel » (activé par défaut).
-
-**Effort estimé** : faible. Déjà identifié comme Q-04 dans la spec.
+Traité par le jalon 5 (UX finalisation). `parseScenes` utilise
+`localeCompare({ numeric: true })`. Q-04 de la SPEC tranché en faveur du tri
+naturel par défaut (cohérent avec l'usage Word-Smith). Pas de réglage ajouté.
 
 ### UX-06 — Drag-and-drop des colonnes de fils
 

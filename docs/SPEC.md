@@ -239,7 +239,7 @@ Tenues au chaud pour ne pas bloquer la spec. On peut décider au moment du déve
 | Q-01 | Effet d'un beat vidé puis validé : supprimer la clé du frontmatter, ou la laisser en chaîne vide ? | Tendre vers « supprimer la clé » (plus proche de l'esprit markdown). À décider en voyant le cas de tests réels. |
 | Q-02 | Format YAML des beats longs : chaîne simple quotée, ou block scalar (`\|`/`>`) au-delà d'une certaine longueur ? | La lib YAML utilisée (probablement `js-yaml`) décidera. Pas de persomlisation fine pour la v0.1. |
 | Q-03 | Comportement quand un fil est supprimé de la `Plotlines note` mais reste référencé dans des scènes ? | Scope v0.1 : ignoré silencieusement (colonne absente, données conservées). À documerter dans l'aide du plugin. |
-| Q-04 | Règle exacte de tri des scènes : nom de fichier alphabétique pur, ou ordre naturel (`01-, 02-, 10-`)? | Décision facilitante pour les auteurs qui préfixent leurs fichiers (pratique Word-Smith). À confirmer par experimentation. |
+| Q-04 | Règle exacte de tri des scènes : nom de fichier alphabétique pur, ou ordre naturel (`01-, 02-, 10-`)? | ✅ Tranché : tri naturel via `localeCompare({ numeric: true })`. Pas de réglage pour l'instant (tri naturel par défaut, cohérent avec l'usage Word-Smith). |
 | Q-05 | Doit-on gérer un « dossier récursif » (sous-dossiers inclus) ou seulement les notes à la racine du dossier manuscrit ? | Inclure les sous-dossiers récursivement est plus souple et conformé à l'usage canonique Obsidian. À confirmer. |
 | Q-06 | Sur mobile, doit-on désactiver la lecture des grand manusera par défaut (pagination)? | Pas pour la v0.1 ; on teste d'abord. |
 
