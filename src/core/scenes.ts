@@ -1,4 +1,4 @@
-import { parseFrontmatter } from "./frontmatter";
+import { parseFrontmatter, serializeFrontmatter } from "./frontmatter";
 import type { PlotlineId, Scene, ScenePath } from "./types";
 
 /**
@@ -53,6 +53,58 @@ function toScene(file: SceneFile): Scene {
     title,
     plotlines: extractPlotlines(parsed.frontmatter.plotlines),
   };
+}
+
+/**
+ * Modifie le texte d'un beat dans une note markdown.
+ *
+ * Renvoie la note avec le frontmatter mis à jour :
+ * - si `text` n'est pas vide, `frontmatter.plotlines[plotlineId] = text`
+ *   (en créant l'objet `plotlines` s'il n'existait pas) ;
+ * - si `text` est vide, supprime la clé `plotlineId` de `frontmatter.plotlines`
+ *   (et supprime `plotlines` lui-même s'il devient vide).
+ *
+ * Le corps markdown et les autres clés du frontmatter sont préservés.
+ *
+ * Utilisé par la couche UI (GridView) pour éditer une cellule de la grille
+ * via `vault.process` (SPEC US-03, AC-03.2 à AC-03.7).
+ *
+ * @param note Contenu markdown brut de la note à modifier.
+ * @param plotlineId Id du fil concerné.
+ * @param text Nouveau texte du beat. Chaîne vide → supprimer le beat.
+ * @returns La note modifiée. Si la note n'avait pas de frontmatter valide,
+ *   un frontmatter est créé.
+ */
+export function setSceneBeat(
+  note: string,
+  plotlineId: PlotlineId,
+  text: string,
+): string {
+  const parsed = parseFrontmatter(note);
+
+  // Travaille sur une copie du frontmatter (parsed.frontmatter est readonly).
+  const fm: Record<string, unknown> = { ...parsed.frontmatter };
+  const existingPlotlines =
+    fm.plotlines && typeof fm.plotlines === "object" && !Array.isArray(fm.plotlines)
+      ? { ...(fm.plotlines as Record<string, unknown>) }
+      : {};
+
+  if (text.length === 0) {
+    if (plotlineId in existingPlotlines) {
+      delete existingPlotlines[plotlineId];
+    }
+  } else {
+    existingPlotlines[plotlineId] = text;
+  }
+
+  // Si plotlines est vide, on supprime la clé pour ne pas polluer le frontmatter.
+  if (Object.keys(existingPlotlines).length === 0) {
+    delete fm.plotlines;
+  } else {
+    fm.plotlines = existingPlotlines;
+  }
+
+  return serializeFrontmatter(fm, parsed.body);
 }
 
 /**

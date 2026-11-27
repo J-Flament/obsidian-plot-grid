@@ -1,9 +1,9 @@
-import { ItemView, TFile, WorkspaceLeaf } from "obsidian";
+import { ItemView, Notice, TFile, WorkspaceLeaf } from "obsidian";
 import type PlotGridPlugin from "../main";
 import { VIEW_TYPE_PLOT_GRID } from "../constants";
 import { parseFrontmatter } from "../core/frontmatter";
 import { parsePlotlines } from "../core/plotlines";
-import { parseScenes, type SceneFile } from "../core/scenes";
+import { parseScenes, setSceneBeat, type SceneFile } from "../core/scenes";
 import { buildGrid } from "../core/grid";
 import { analyzeGaps, type Gaps } from "../core/gaps";
 import type { GridModel } from "../core/types";
@@ -153,12 +153,97 @@ export class GridView extends ItemView {
       });
       for (const plotline of this.grid.plotlines) {
         const cell = row.cells[plotline.id];
-        const td = tr.createEl("td", { text: cell.text });
-        if (!cell.text) {
+        const td = tr.createEl("td");
+        if (cell.text) {
+          td.setText(cell.text);
+        } else {
           td.addClass("plot-grid-empty-cell");
         }
+        // Édition inline (AC-03.1 à AC-03.7)
+        this.attachCellEditor(td, row.scene.path, plotline.id);
       }
     }
+  }
+
+  /**
+   * Branche l'édition inline sur une cellule.
+   *
+   * Premier clic → remplace le contenu par un textarea. Validation (Enter,
+   * clic ailleurs) → écrit via vault.process + setSceneBeat. Annulation (Esc).
+   *
+   * vault.process est crucial : il relit le fichier au moment d'appliquer la
+   * transformation, évitant d'écraser une édition concurrente (SPEC AC-03.7).
+   */
+  private attachCellEditor(td: HTMLTableCellElement, scenePath: string, plotlineId: string): void {
+    let editing = false;
+
+    const startEditing = () => {
+      if (editing) return;
+      editing = true;
+      const currentText = td.hasClass("plot-grid-empty-cell") ? "" : td.getText();
+      td.empty();
+      td.removeClass("plot-grid-empty-cell");
+      const textarea = td.createEl("textarea", { cls: "plot-grid-editor" });
+      textarea.value = currentText;
+      textarea.focus();
+      textarea.select();
+
+      const commit = async () => {
+        if (!editing) return;
+        editing = false;
+        const newText = textarea.value;
+
+        const file = this.app.vault.getAbstractFileByPath(scenePath);
+        if (!(file instanceof TFile)) {
+          new Notice(`Plot Grid : scène introuvable « ${scenePath} ».`);
+          this.renderGrid();
+          return;
+        }
+        try {
+          // vault.process : la fonction reçoit le contenu le plus récent du
+          // fichier et renvoie le nouveau contenu. Sémantique atomique.
+          await this.app.vault.process(file, (data: string) =>
+            setSceneBeat(data, plotlineId, newText),
+          );
+          // Le rafraîchissement automatique se fera via metadataCache.on('changed')
+          // en sous-étape 6 ; pour l'instant on rafraîchit manuellement.
+          await this.refreshGrid();
+        } catch (err) {
+          new Notice(`Plot Grid : erreur d'écriture — ${String(err)}`);
+          // Reaffiche l'ancien état.
+          this.renderGrid();
+        }
+      };
+
+      const cancel = () => {
+        if (!editing) return;
+        editing = false;
+        this.renderGrid();
+      };
+
+      // Enter (sans Shift) valide ; Esc annule.
+      textarea.addEventListener("keydown", (ev: KeyboardEvent) => {
+        if (ev.key === "Enter" && !ev.shiftKey) {
+          ev.preventDefault();
+          void commit();
+        } else if (ev.key === "Escape") {
+          ev.preventDefault();
+          cancel();
+        }
+      });
+      // Clic ailleurs = validation. On utilise blur, mais en différé pour
+      // éviter la course avec le click initial sur la cellule.
+      textarea.addEventListener("blur", () => {
+        // Petit délai : si l'utilisateur a cliqué ailleurs dans la grille,
+        // une autre cellule peut commencer à s'éditer ; on ne veut pas
+        // interrompre l'édition en cours.
+        setTimeout(() => {
+          if (editing) void commit();
+        }, 100);
+      });
+    };
+
+    td.onClickEvent(startEditing);
   }
 
   /**

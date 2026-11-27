@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { parseScenes } from "../src/core/scenes";
+import { parseFrontmatter } from "../src/core/frontmatter";
+import { parseScenes, setSceneBeat } from "../src/core/scenes";
 
 /**
  * Tests du parseur de scènes.
@@ -126,5 +127,143 @@ Corps.`,
     const scenes = parseScenes(files);
 
     expect(scenes[0].plotlines).toEqual({ romance: "valide" });
+  });
+});
+
+/**
+ * Tests de setSceneBeat : modifie le texte d'un beat dans une note markdown.
+ *
+ * setSceneBeat est l'inverse read-then-write de parseScenes : à partir d'une
+ * note markdown brute, d'un id de fil et d'un nouveau texte, renvoie la note
+ * avec le frontmatter mis à jour.
+ *
+ * Cas couverts :
+ * - remplacement d'un beat existant
+ * - ajout d'un beat sur un fil absent de l'objet plotlines
+ * - ajout d'un beat sur une note sans frontmatter plotlines (création de la clé)
+ * - ajout d'un beat sur une note sans frontmatter du tout
+ * - effacement d'un beat (texte vide → supprimer la clé)
+ * - préserve le corps markdown et les autres clés du frontmatter
+ */
+describe("setSceneBeat", () => {
+  it("remplace le texte d'un beat existant", () => {
+    const note = `---
+title: La confrontation
+plotlines:
+  romance: "Ancien texte"
+  enquete: "Indice"
+---
+Corps de la note.`;
+
+    const updated = setSceneBeat(note, "romance", "Nouveau texte");
+
+    // js-yaml normalise les quotes : on teste les données parsées, pas le
+    // formatage exact. Le round-trip est stable au sens des données (cycle 7).
+    const reparsed = parseFrontmatter(updated);
+    expect(reparsed.frontmatter).toEqual({
+      title: "La confrontation",
+      plotlines: { romance: "Nouveau texte", enquete: "Indice" },
+    });
+    expect(reparsed.body).toBe("Corps de la note.");
+  });
+
+  it("ajoute un beat sur un fil absent de l'objet plotlines", () => {
+    const note = `---
+title: La confrontation
+plotlines:
+  romance: "Première rencontre"
+---
+Corps de la note.`;
+
+    const updated = setSceneBeat(note, "enquete", "Indice volé");
+
+    const reparsed = parseFrontmatter(updated);
+    expect(reparsed.frontmatter).toEqual({
+      title: "La confrontation",
+      plotlines: { romance: "Première rencontre", enquete: "Indice volé" },
+    });
+  });
+
+  it("crée la clé plotlines si elle n'existait pas", () => {
+    const note = `---
+title: Le silence
+---
+Corps de la note.`;
+
+    const updated = setSceneBeat(note, "romance", "Beat nouveau");
+
+    const reparsed = parseFrontmatter(updated);
+    expect(reparsed.frontmatter).toEqual({
+      title: "Le silence",
+      plotlines: { romance: "Beat nouveau" },
+    });
+  });
+
+  it("crée un frontmatter si la note n'en avait pas", () => {
+    const note = `# Sans frontmatter
+
+Corps.`;
+
+    const updated = setSceneBeat(note, "romance", "Beat nouveau");
+
+    const reparsed = parseFrontmatter(updated);
+    expect(reparsed.frontmatter).toEqual({
+      plotlines: { romance: "Beat nouveau" },
+    });
+    expect(reparsed.body).toBe("# Sans frontmatter\n\nCorps.");
+  });
+
+  it("efface un beat quand le texte est vide (supprime la clé du fil)", () => {
+    const note = `---
+title: La confrontation
+plotlines:
+  romance: "Première rencontre"
+  enquete: "Indice"
+---
+Corps de la note.`;
+
+    const updated = setSceneBeat(note, "romance", "");
+
+    const reparsed = parseFrontmatter(updated);
+    expect(reparsed.frontmatter).toEqual({
+      title: "La confrontation",
+      plotlines: { enquete: "Indice" },
+    });
+  });
+
+  it("efface la clé plotlines si elle devient vide", () => {
+    const note = `---
+title: La confrontation
+plotlines:
+  romance: "Première rencontre"
+---
+Corps de la note.`;
+
+    const updated = setSceneBeat(note, "romance", "");
+
+    const reparsed = parseFrontmatter(updated);
+    expect(reparsed.frontmatter).toEqual({ title: "La confrontation" });
+    expect("plotlines" in reparsed.frontmatter).toBe(false);
+  });
+
+  it("préserve les autres clés du frontmatter (tableau tags)", () => {
+    const note = `---
+title: La confrontation
+tags:
+  - fiction
+  - scene
+plotlines:
+  romance: "Première rencontre"
+---
+Corps de la note.`;
+
+    const updated = setSceneBeat(note, "enquete", "Indice volé");
+
+    const reparsed = parseFrontmatter(updated);
+    expect(reparsed.frontmatter).toEqual({
+      title: "La confrontation",
+      tags: ["fiction", "scene"],
+      plotlines: { romance: "Première rencontre", enquete: "Indice volé" },
+    });
   });
 });
