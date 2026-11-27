@@ -14,13 +14,11 @@ Traité par le jalon 5, mouvement 2. Modal d'ajout + modal de modification +
 modal de suppression, tous avec FuzzySuggestModal pour choisir le fil
 (côté modifier et supprimer) et color picker natif (côté ajouter/modifier).
 
-### UX-02 — Affichage enrichi des `plotline-xxx` dans le panneau Properties
+### UX-02 — Affichage enrichi des `plotline-xxx` dans le panneau Properties ✅ TRAITÉ
 
-**Problème** : Les beats `plotline-romance`, `plotline-enquete` s'affichent dans le panneau Properties comme des champs Text génériques, sans indiquer que ce sont des fils narratifs ni leur couleur. On perd l'information visuelle de la note Plotlines.
-
-**Piste** : Enregistrer les clés `plotline-*` comme des Properties custom avec un type dédié (si l'API Obsidian le permet — à investiguer), ou au moins une description qui indique le nom du fil. Complexité API à évaluer.
-
-**Effort estimé** : inconnu, dépend de l'API Obsidian (peut être limité).
+Traité par le jalon 5 (UX finalisation). Injection CSS dynamique d'une
+bordure gauche colorée sur `.metadata-property[data-property-key="plotline-xxx"]`
+dans toutes les scènes, à partir des couleurs définies dans la note Plotlines.
 
 ### UX-03 — Aide contextuelle dans la vue Plot Grid ✅ TRAITÉ
 
@@ -28,11 +26,11 @@ Traité par le jalon 5 (UX finalisation). La grille affiche des boutons
 d'action dans le message d'erreur : « Créer la note de config » (avec
 modèle), « Ouvrir la note de config », « Ouvrir les réglages ».
 
-### UX-04 — Couleurs de fils dans le panneau Properties des scènes
+### UX-04 — Couleurs de fils dans le panneau Properties des scènes ✅ TRAITÉ
 
-**Problème** : Dans une scène, les clés `plotline-romance` etc. s'affichent en Properties comme du texte brut, sans rappeler la couleur du fil. Difficile de voir rapidement quel fil correspond à quoi.
-
-**Piste** : Cf. UX-02 (même investigation API).
+Trait conjointement avec UX-02 (même injection CSS, même sélecteur). Chaque
+champ `plotline-xxx` dans le panneau Properties a une bordure gauche colorée
+selon le fil.
 
 ## UX — Vue Plot Grid
 
