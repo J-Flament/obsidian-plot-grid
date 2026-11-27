@@ -40,13 +40,12 @@ Traité par le jalon 5 (UX finalisation). `parseScenes` utilise
 `localeCompare({ numeric: true })`. Q-04 de la SPEC tranché en faveur du tri
 naturel par défaut (cohérent avec l'usage Word-Smith). Pas de réglage ajouté.
 
-### UX-06 — Drag-and-drop des colonnes de fils
+### UX-06 — Réordonner les colonnes de fils ✅ TRAITÉ
 
-**Problème** : L'ordre des colonnes = ordre de la liste dans `Plotlines.md`. Réordonner implique d'éditer la note de config.
-
-**Piste** : Drag-and-drop des colonnes dans la grille, qui réécrit l'ordre dans `Plotlines.md` via `vault.process`.
-
-**Effort estimé** : moyen. Probablement plus facile avec Svelte qu'en DOM vanilla.
+Traité par le jalon 5 (UX finalisation). Boutons ↑/↓ dans chaque en-tête de
+colonne de la grille. Clic → vault.process sur Plotlines.md + movePlotline
+(réordonne la liste plotlines, préserve le formatage). Tactile-friendly,
+keyboard-friendly, plus robuste qu'un drag-and-drop HTML5.
 
 ### UX-07 — Cellules plus épaisses / scroll horizontal sur mobile ✅ TRAITÉ (minimal)
 

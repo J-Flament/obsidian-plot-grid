@@ -182,3 +182,48 @@ export function removePlotline(note: string, id: PlotlineId): string {
 
   return serializeFrontmatter(doc, parsed.frontmatter, parsed.body);
 }
+
+/** Direction de déplacement d'un fil dans la liste plotlines (UX-06). */
+export type MoveDirection = "up" | "down";
+
+/**
+ * Réordonne un fil dans la liste `plotlines` de la note Plotlines (UX-06).
+ *
+ * - `up` : swap avec le fil précédent (no-op si déjà premier).
+ * - `down` : swap avec le fil suivant (no-op si déjà dernier).
+ *
+ * Préserve le formatage des autres fils (ADR 0005) via la manipulation du
+ * Document YAML.
+ */
+export function movePlotline(note: string, id: PlotlineId, direction: MoveDirection): string {
+  const parsed = parseFrontmatter(note);
+  const doc = parsed.document;
+  if (!doc) {
+    throw new Error("Note Plotlines invalide (frontmatter illisible).");
+  }
+
+  const seq = doc.get("plotlines");
+  if (!(seq instanceof YAMLSeq)) {
+    throw new Error("Clé `plotlines` n'est pas une liste dans la note de config.");
+  }
+
+  const items = seq.items as YAMLMap[];
+  const idx = items.findIndex((item) => item.get("id") === id);
+  if (idx === -1) {
+    throw new Error(`Fil "${id}" introuvable dans la note de config.`);
+  }
+
+  const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+  if (targetIdx < 0 || targetIdx >= items.length) {
+    // No-op : on renvoie la note inchangée.
+    return note;
+  }
+
+  // Swap les deux items. On manipule le tableau items en place (YAMLSeq.items
+  // est mutable), ce qui préserve le formatage des items eux-mêmes.
+  const tmp = items[idx];
+  items[idx] = items[targetIdx];
+  items[targetIdx] = tmp;
+
+  return serializeFrontmatter(doc, parsed.frontmatter, parsed.body);
+}

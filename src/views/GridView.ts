@@ -8,6 +8,7 @@ import { buildGrid } from "../core/grid";
 import { analyzeGaps, type Gaps } from "../core/gaps";
 import { detectPlotlines } from "../core/plotlineDetector";
 import { serializeFrontmatter } from "../core/frontmatter";
+import { movePlotline, type MoveDirection } from "../core/plotlineEditor";
 import type { GridModel } from "../core/types";
 
 /**
@@ -202,15 +203,33 @@ export class GridView extends ItemView {
     const thead = table.createEl("thead");
     const headerRow = thead.createEl("tr");
     headerRow.createEl("th", { text: "Scène" });
-    for (const plotline of this.grid.plotlines) {
-      const th = headerRow.createEl("th", { text: plotline.name });
+    for (const [idx, plotline] of this.grid.plotlines.entries()) {
+      const th = headerRow.createEl("th");
       // Bande de couleur sous le nom (couleur métier du fil, pas thème Obsidian)
       th.style.borderBottom = `4px solid ${plotline.color}`;
+      // Conteneur flex : nom à gauche, boutons ↑/↓ à droite (UX-06).
+      const headerContent = th.createDiv({ cls: "plot-grid-plotline-header" });
+      headerContent.createSpan({ text: plotline.name });
       // Signalétique : fil vide (AC-05.2)
       if (this.gaps?.emptyPlotlines.includes(plotline.id)) {
+        headerContent.createSpan({ text: " (0 beat)", cls: "plot-grid-badge" });
         th.addClass("plot-grid-empty-plotline");
-        th.createSpan({ text: " (0 beat)", cls: "plot-grid-badge" });
       }
+      const buttons = headerContent.createDiv({ cls: "plot-grid-plotline-buttons" });
+      buttons.createEl("button", { text: "↑", cls: "plot-grid-arrow" }, (btn) => {
+        btn.disabled = idx === 0;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          void this.movePlotlineInNote(plotline.id, "up");
+        });
+      });
+      buttons.createEl("button", { text: "↓", cls: "plot-grid-arrow" }, (btn) => {
+        btn.disabled = idx === this.grid!.plotlines.length - 1;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          void this.movePlotlineInNote(plotline.id, "down");
+        });
+      });
     }
 
     // Corps
@@ -250,6 +269,26 @@ export class GridView extends ItemView {
    * vault.process est crucial : il relit le fichier au moment d'appliquer la
    * transformation, évitant d'écraser une édition concurrente (SPEC AC-03.7).
    */
+  /**
+   * Réordonne un fil narratif dans la note Plotlines (UX-06) puis rafraîchit.
+   * Appelé par les boutons ↑/↓ dans les en-têtes de colonne.
+   */
+  private async movePlotlineInNote(id: string, direction: MoveDirection): Promise<void> {
+    const { vault } = this.app;
+    const { plotlinesNotePath } = this.plugin.settings;
+    const file = vault.getAbstractFileByPath(plotlinesNotePath);
+    if (!(file instanceof TFile)) {
+      new Notice(`Plot Grid : note « ${plotlinesNotePath} » introuvable.`);
+      return;
+    }
+    try {
+      await vault.process(file, (data: string) => movePlotline(data, id, direction));
+      // Le live update rafraîchira la grille automatiquement via metadataCache.
+    } catch (err) {
+      new Notice(`Plot Grid : ${String(err instanceof Error ? err.message : err)}`);
+    }
+  }
+
   private attachCellEditor(td: HTMLTableCellElement, scenePath: string, plotlineId: string): void {
     let editing = false;
 
