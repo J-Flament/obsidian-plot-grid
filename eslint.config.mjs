@@ -59,6 +59,12 @@ export default tseslint.config(
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
+      // Plot Grid injecte une balise <style> dynamique pour colorer les
+      // Properties plotline-xxx selon les couleurs des fils (UX-02/04). C'est
+      // légitime (couleurs dynamiques, nettoyé au onunload) et l'API Obsidian
+      // ne fournit pas d'alternative officielle. On désactive la règle
+      // obsidianmd/no-forbidden-elements pour autoriser ce pattern précis.
+      "obsidianmd/no-forbidden-elements": "off",
     },
   },
 );

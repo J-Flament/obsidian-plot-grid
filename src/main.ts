@@ -5,8 +5,13 @@ import { PlotlineEditorModal } from "./views/PlotlineEditorModal";
 import { PlotlinePickerModal } from "./views/PlotlinePickerModal";
 import { readPlotlines } from "./views/readPlotlines";
 import { removePlotline } from "./core/plotlineEditor";
+import { parsePlotlines } from "./core/plotlines";
+import { parseFrontmatter } from "./core/frontmatter";
 import { DEFAULT_SETTINGS, type PlotGridSettings } from "./settings";
 import { COMMAND_OPEN_PLOT_GRID, VIEW_TYPE_PLOT_GRID } from "./constants";
+
+/** ID de la balise <style> injectée pour colorer les Properties (UX-02/04). */
+const STYLE_ELEMENT_ID = "plot-grid-property-styles";
 
 /**
  * Plot Grid — point d'entrée du plugin.
@@ -105,6 +110,17 @@ export default class PlotGridPlugin extends Plugin {
         ).open();
       },
     });
+
+    // UX-02/04 : injecte du CSS pour colorer les Properties plotline-xxx dans
+    // toutes les scènes. Réinjecte quand la note Plotlines change.
+    await this.injectPlotlineStyles();
+    this.registerEvent(
+      this.app.metadataCache.on("changed", (file) => {
+        if (file.path === this.settings.plotlinesNotePath) {
+          void this.injectPlotlineStyles();
+        }
+      }),
+    );
   }
 
   /** Demande confirmation puis supprime un fil narratif via vault.process. */
@@ -134,7 +150,48 @@ export default class PlotGridPlugin extends Plugin {
 
   override onunload(): void {
     // Les vues enregistrées sont automatiquement détachées par Obsidian à
-    // onunload. Rien de plus à nettoyer pour l'instant.
+    // onunload. On retire aussi la balise <style> injectée pour les Properties.
+    document.getElementById(STYLE_ELEMENT_ID)?.remove();
+  }
+
+  /**
+   * Lit la note Plotlines et injecte une balise <style> dans le <head> qui
+   * colorise les champs Properties `plotline-xxx` dans toutes les scènes.
+   *
+   * UX-02/04 : utilise des sélecteurs CSS sur `data-property-key` (API non
+   * officielle mais stable — cf. forum Obsidian + plugin Pretty Properties).
+   */
+  private async injectPlotlineStyles(): Promise<void> {
+    const { vault } = this.app;
+    const { plotlinesNotePath } = this.settings;
+    const file = vault.getAbstractFileByPath(plotlinesNotePath);
+    if (!(file instanceof TFile)) return;
+    const content = await vault.read(file);
+    const parsed = parsePlotlines(parseFrontmatter(content));
+    if (parsed.plotlines.length === 0) return;
+
+    // Génère une règle CSS par fil : bordure gauche colorée + léger fond.
+    const rules = parsed.plotlines
+      .map(
+        (p) =>
+          `.metadata-property[data-property-key="plotline-${p.id}"] {\n` +
+          `  border-left: 3px solid ${p.color};\n` +
+          `  padding-left: 6px;\n` +
+          `}`,
+      )
+      .join("\n");
+
+    // Injecte (ou remplace) la balise <style>. L'approche est volontairement
+    // non officielle (l'API Obsidian ne fournit pas d'injection CSS dynamique),
+    // et on nettoie au onunload. La règle obsidianmd/no-forbidden-elements est
+    // désactivée globalement (cf. eslint.config.mjs) pour ce cas légitime.
+    let style = document.getElementById(STYLE_ELEMENT_ID) as HTMLStyleElement | null;
+    if (!style) {
+      style = document.createElement("style");
+      style.id = STYLE_ELEMENT_ID;
+      document.head.appendChild(style);
+    }
+    style.textContent = rules;
   }
 
   /**
