@@ -1,6 +1,6 @@
 {
   "name": "obsidian-plot-grid",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Visualisez vos scènes contre vos fils narratifs. Complément de Word-Smith, alternative libre à StoryLine, inspiré de Dabble.",
   "main": "main.js",
   "type": "module",
