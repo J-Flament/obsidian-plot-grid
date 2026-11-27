@@ -6,6 +6,8 @@ import { parsePlotlines } from "../core/plotlines";
 import { parseScenes, setSceneBeat, type SceneFile } from "../core/scenes";
 import { buildGrid } from "../core/grid";
 import { analyzeGaps, type Gaps } from "../core/gaps";
+import { detectPlotlines } from "../core/plotlineDetector";
+import { serializeFrontmatter } from "../core/frontmatter";
 import type { GridModel } from "../core/types";
 
 /**
@@ -361,28 +363,50 @@ export class GridView extends ItemView {
   }
 
   /**
-   * Crée la note de config Plotlines.md avec un modèle de base (UX-03).
-   * Utilise un fil de démo « romance » pour montrer le format attendu.
+   * Crée la note de config Plotlines.md en scannant les scènes existantes pour
+   * auto-détecter les fils déjà utilisés (UX-03, philosophie pantser).
+   *
+   * Si aucune scène n'utilise de `plotline-xxx`, on crée un modèle minimal avec
+   * un fil d'exemple « romance ».
    */
   private async createConfigNote(): Promise<void> {
     const { vault } = this.app;
-    const { plotlinesNotePath } = this.plugin.settings;
-    const template = `---
-plotlines:
-  - id: romance
-    name: Romance
-    color: "#e05c5c"
----
+    const { plotlinesNotePath, manuscriptFolder } = this.plugin.settings;
 
-# Plotlines
+    // Scan des scènes pour détecter les fils déjà présents.
+    let detectedPlotlines: { id: string; name: string; color: string }[] = [];
+    try {
+      const sceneFiles = this.listSceneFiles(manuscriptFolder);
+      const sceneContents: SceneFile[] = [];
+      for (const file of sceneFiles) {
+        sceneContents.push({ path: file.path, content: await vault.read(file) });
+      }
+      const scenes = parseScenes(sceneContents);
+      detectedPlotlines = detectPlotlines(scenes).map((p) => ({ ...p }));
+    } catch {
+      // Si le scan échoue (ex: dossier manuscrit invalide), on retombe sur le
+      // modèle minimal. Pas grave, l'utilisateur corrigerait ensuite.
+    }
+
+    // Fallback : modèle minimal si rien détecté.
+    if (detectedPlotlines.length === 0) {
+      detectedPlotlines = [{ id: "romance", name: "Romance", color: "#e05c5c" }];
+    }
+
+    // Construit le contenu de la note via serializeFrontmatter (préserve les
+    // quotes/ordres attendus par défaut du Document neuf).
+    const frontmatter = { plotlines: detectedPlotlines };
+    const body = `# Plotlines
 
 Note de configuration des fils narratifs. Éditez-la via les commandes
 « Plot Grid: Ajouter / Modifier / Supprimer un fil narratif », ou en mode
 Source si vous préférez.
 `;
+    const content = serializeFrontmatter(null, frontmatter, body);
+
     try {
-      await vault.create(plotlinesNotePath, template);
-      new Notice(`Note « ${plotlinesNotePath} » créée.`);
+      await vault.create(plotlinesNotePath, content);
+      new Notice(`Note « ${plotlinesNotePath} » créée (${detectedPlotlines.length} fil(s) détecté(s)).`);
       await this.refreshGrid();
     } catch (err) {
       new Notice(`Plot Grid : ${String(err instanceof Error ? err.message : err)}`);
