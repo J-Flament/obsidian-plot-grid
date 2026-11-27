@@ -1,0 +1,63 @@
+/* Plot Grid — styles de la vue grille.
+ *
+ * Conventions :
+ * - Préfixe `.plot-grid-` pour tous nos sélecteurs, évite les collisions.
+ * - Pas de couleurs codées en dur ici : on utilise les variables CSS d'Obsidian
+ *   (--text-normal, --background-secondary, etc.) pour que la grille s'adapte
+ *   au thème de l'utilisateur (clair/sombre/custom).
+ */
+
+.plot-grid-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.plot-grid-table th,
+.plot-grid-table td {
+  padding: 8px 12px;
+  border: 1px solid var(--background-modifier-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.plot-grid-table thead th {
+  font-weight: 600;
+  background: var(--background-secondary);
+}
+
+.plot-grid-table thead th.plot-grid-empty-plotline {
+  opacity: 0.5;
+}
+
+.plot-grid-table .plot-grid-badge {
+  font-size: 0.8em;
+  font-weight: normal;
+  color: var(--text-muted);
+}
+
+.plot-grid-table .plot-grid-scene-name {
+  cursor: pointer;
+  white-space: nowrap;
+  background: var(--background-secondary);
+}
+
+.plot-grid-table .plot-grid-scene-name:hover {
+  text-decoration: underline;
+}
+
+.plot-grid-table tr.plot-grid-empty-scene td,
+.plot-grid-table tr.plot-grid-empty-scene th {
+  background: var(--background-modifier-hover);
+}
+
+.plot-grid-table td.plot-grid-empty-cell::before {
+  content: "+ beat";
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+.plot-grid-error {
+  color: var(--text-error);
+  padding: 16px;
+  text-align: center;
+}

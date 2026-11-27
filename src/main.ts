@@ -31,7 +31,7 @@ export default class PlotGridPlugin extends Plugin {
 
     // Enregistre la vue Plot Grid. Obsidian saura comment instancier GridView
     // quand on demandera à ouvrir une feuille de ce type.
-    this.registerView(VIEW_TYPE_PLOT_GRID, (leaf) => new GridView(leaf));
+    this.registerView(VIEW_TYPE_PLOT_GRID, (leaf) => new GridView(leaf, this));
 
     // Onglet de réglages.
     this.addSettingTab(new PlotGridSettingTab(this.app, this));
