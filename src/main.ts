@@ -1,24 +1,40 @@
 import { Plugin } from "obsidian";
 import { GridView } from "./views/GridView";
+import { PlotGridSettingTab } from "./settings/PlotGridSettingTab";
+import { DEFAULT_SETTINGS, type PlotGridSettings } from "./settings";
 import { COMMAND_OPEN_PLOT_GRID, VIEW_TYPE_PLOT_GRID } from "./constants";
 
 /**
  * Plot Grid — point d'entrée du plugin.
  *
- * Sous-étape 1 du jalon 3 : enregistre la vue Plot Grid, l'ouvre depuis le
- * ribbon et la palette de commandes. La vue affiche un placeholder pour
- * l'instant ; elle sera remplie dans les sous-étapes suivantes.
+ * Sous-étape 2 du jalon 3 : on ajoute la persistance des réglages (dossier
+ * manuscrit + note de config) et un onglet de réglages.
  *
  * Voir :
  * - docs/VISION.md pour la vision
- * - docs/SPEC.md pour les user stories du MVP
+ * - docs/SPEC.md (US-04) pour les user stories du MVP
  * - docs/ROADMAP.md pour le découpage en jalons
  */
 export default class PlotGridPlugin extends Plugin {
+  /**
+   * Réglages persistés du plugin, accessibles à la vue.
+   *
+   * `declare` : redéclare la propriété `settings` héritée de `Plugin` avec un
+   * type plus précis. L'initialisation est faite dans `onload` via
+   * `loadSettings`. Sans `declare`, TS strict exigerait un initializer ;
+   * avec `declare`, on dit « fait-moi confiance, je l'initialise au runtime ».
+   */
+  declare settings: PlotGridSettings;
+
   override async onload(): Promise<void> {
+    await this.loadSettings();
+
     // Enregistre la vue Plot Grid. Obsidian saura comment instancier GridView
     // quand on demandera à ouvrir une feuille de ce type.
     this.registerView(VIEW_TYPE_PLOT_GRID, (leaf) => new GridView(leaf));
+
+    // Onglet de réglages.
+    this.addSettingTab(new PlotGridSettingTab(this.app, this));
 
     // Icône ruban : ouvre la vue dans la feuille active.
     this.addRibbonIcon("layout-grid", "Plot Grid", () => {
@@ -60,5 +76,15 @@ export default class PlotGridPlugin extends Plugin {
       active: true,
     });
     await workspace.revealLeaf(leaf);
+  }
+
+  /** Charge les réglages depuis data.json, en fusionnant avec les défauts. */
+  async loadSettings(): Promise<void> {
+    this.settings = { ...DEFAULT_SETTINGS, ...(await this.loadData()) as Partial<PlotGridSettings> };
+  }
+
+  /** Sauvegarde les réglages dans data.json. */
+  async saveSettings(): Promise<void> {
+    await this.saveData(this.settings);
   }
 }
