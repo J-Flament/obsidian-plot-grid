@@ -190,7 +190,10 @@ export class GridView extends ItemView {
     const container = this.containerEl.children[1] as HTMLElement;
     container.empty();
 
-    const table = container.createEl("table");
+    // UX-07 : wrapper scrollable pour permettre sticky header + sticky colonne
+    // Scène + scroll horizontal sur mobile / petit écran.
+    const scroll = container.createDiv({ cls: "plot-grid-scroll" });
+    const table = scroll.createEl("table");
     table.addClass("plot-grid-table");
 
     // En-tête

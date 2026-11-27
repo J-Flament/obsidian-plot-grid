@@ -22,13 +22,11 @@ modal de suppression, tous avec FuzzySuggestModal pour choisir le fil
 
 **Effort estimé** : inconnu, dépend de l'API Obsidian (peut être limité).
 
-### UX-03 — Aide contextuelle dans la vue Plot Grid
+### UX-03 — Aide contextuelle dans la vue Plot Grid ✅ TRAITÉ
 
-**Problème** : Quand la note de config est absente ou invalide, le message d'erreur est texte-only. L'utilisateur·ice doit savoir quoi faire.
-
-**Piste** : Dans le message d'erreur, ajouter un bouton « Créer la note de config » qui crée une `Plotlines.md` avec un modèle de base, et un bouton « Ouvrir les réglages » qui pointe vers l'onglet Plot Grid des réglages.
-
-**Effort estimé** : faible.
+Traité par le jalon 5 (UX finalisation). La grille affiche des boutons
+d'action dans le message d'erreur : « Créer la note de config » (avec
+modèle), « Ouvrir la note de config », « Ouvrir les réglages ».
 
 ### UX-04 — Couleurs de fils dans le panneau Properties des scènes
 
@@ -52,13 +50,12 @@ naturel par défaut (cohérent avec l'usage Word-Smith). Pas de réglage ajouté
 
 **Effort estimé** : moyen. Probablement plus facile avec Svelte qu'en DOM vanilla.
 
-### UX-07 — Cellules plus épaisses / scroll horizontal sur mobile
+### UX-07 — Cellules plus épaisses / scroll horizontal sur mobile ✅ TRAITÉ (minimal)
 
-**Problème** : Sur tablette, plusieurs fils → la grille déborde. Le scroll horizontal existe mais n'est pas signalé visuellement.
-
-**Piste** : Indicateur de scroll, et/ou vue mobile dédiée (une colonne à la fois avec switch).
-
-**Effort estimé** : moyen (vue mobile dédiée) ou faible (indicateur de scroll).
+Traité par le jalon 5 (UX finalisation). Cellules plus larges (padding
+12px/16px, min-height 44px), conteneur scrollable (`.plot-grid-scroll`), en-tête
+sticky (vertical), colonne Scène sticky (horizontal). Pas de vue mobile
+dédiée (1 fil à la fois) pour l'instant — à reconsidérer après test tablette.
 
 ## Architecture / Technique
 

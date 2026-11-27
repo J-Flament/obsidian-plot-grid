@@ -12,16 +12,36 @@
   border-collapse: collapse;
 }
 
+/* UX-07 : conteneur scrollable, hauteur = panneau vue. */
+.plot-grid-scroll {
+  overflow: auto;
+  height: 100%;
+}
+
 .plot-grid-table th,
 .plot-grid-table td {
-  padding: 8px 12px;
+  padding: 12px 16px;
   border: 1px solid var(--background-modifier-border);
   text-align: left;
   vertical-align: top;
+  /* UX-07 : hauteurs de cellule confortables au tactile (cible ≥ 44px). */
+  min-height: 44px;
 }
 
 .plot-grid-table thead th {
   font-weight: 600;
+  background: var(--background-secondary);
+  /* UX-07 : l'en-tête reste visible pendant le scroll vertical. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+/* UX-07 : la colonne Scène reste visible pendant le scroll horizontal. */
+.plot-grid-table .plot-grid-scene-name {
+  position: sticky;
+  left: 0;
+  z-index: 2;
   background: var(--background-secondary);
 }
 
