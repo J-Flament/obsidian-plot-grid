@@ -1,6 +1,8 @@
-import { Plugin } from "obsidian";
+import { Notice, Plugin } from "obsidian";
 import { GridView } from "./views/GridView";
 import { PlotGridSettingTab } from "./settings/PlotGridSettingTab";
+import { PlotlineEditorModal } from "./views/PlotlineEditorModal";
+import { PlotlineDeleteModal, readPlotlines } from "./views/PlotlineDeleteModal";
 import { DEFAULT_SETTINGS, type PlotGridSettings } from "./settings";
 import { COMMAND_OPEN_PLOT_GRID, VIEW_TYPE_PLOT_GRID } from "./constants";
 
@@ -50,11 +52,77 @@ export default class PlotGridPlugin extends Plugin {
         void this.openGridView();
       },
     });
+
+    // UX-01 : commandes d'édition des fils narratifs.
+    this.addCommand({
+      id: "add-plotline",
+      name: "Ajouter un fil narratif",
+      callback: () => {
+        new PlotlineEditorModal(this.app, this, "create", undefined, () => {
+          void this.refreshOpenGridView();
+        }).open();
+      },
+    });
+    this.addCommand({
+      id: "edit-plotline",
+      name: "Modifier un fil narratif",
+      callback: async () => {
+        const result = await readPlotlines(this.app, this);
+        if (!result.plotlines || result.plotlines.length === 0) {
+          new Notice(
+            `Plot Grid : aucun fil à modifier. ${result.errors.join(" ")}`,
+          );
+          return;
+        }
+        // TODO: idéalement un FuzzySuggestModal pour choisir le fil, puis
+        // ouvrir PlotlineEditorModal en mode edit. Pour l'instant, on ouvre
+        // directement le modal d'édition sur le premier fil (MVP simplifié).
+        new PlotlineEditorModal(
+          this.app,
+          this,
+          "edit",
+          result.plotlines[0],
+          () => {
+            void this.refreshOpenGridView();
+          },
+        ).open();
+      },
+    });
+    this.addCommand({
+      id: "delete-plotline",
+      name: "Supprimer un fil narratif",
+      callback: async () => {
+        const result = await readPlotlines(this.app, this);
+        if (!result.plotlines || result.plotlines.length === 0) {
+          new Notice(
+            `Plot Grid : aucun fil à supprimer. ${result.errors.join(" ")}`,
+          );
+          return;
+        }
+        new PlotlineDeleteModal(this.app, this, result.plotlines, () => {
+          void this.refreshOpenGridView();
+        }).open();
+      },
+    });
   }
 
   override onunload(): void {
     // Les vues enregistrées sont automatiquement détachées par Obsidian à
     // onunload. Rien de plus à nettoyer pour l'instant.
+  }
+
+  /**
+   * Demande à la vue Plot Grid ouverte (s'il y en a une) de se rafraîchir.
+   * Utilisé après édition d'un fil narratif pour mettre à jour la grille.
+   */
+  private async refreshOpenGridView(): Promise<void> {
+    const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_PLOT_GRID);
+    for (const leaf of leaves) {
+      const view = leaf.view;
+      if (view instanceof GridView) {
+        await view.refreshGrid();
+      }
+    }
   }
 
   /**
