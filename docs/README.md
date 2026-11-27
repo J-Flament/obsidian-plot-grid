@@ -18,6 +18,7 @@ Plugin Obsidian de structuration narrative pour auteurs « entre plotter et pant
 |---|---|---|
 | [0001 — Les données vivent dans le markdown](./adr/0001-donnees-en-markdown.md) | Stockage des données du plugin | Accepté |
 | [0002 — Choix du gestionnaire de paquets : pnpm](./adr/0002-gestionnaire-de-paquets-pnpm.md) | Gestionnaire de paquets Node | Accepté |
+| [0003 — Format plat `plotline-xxx` pour les beats](./adr/0003-format-plat-plotline-xxx.md) | Format des clés de beat dans le frontmatter | Accepté |
 
 ## État du projet
 

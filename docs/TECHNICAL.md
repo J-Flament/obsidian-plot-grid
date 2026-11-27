@@ -62,20 +62,20 @@ plotlines:
 
 ### Note de scène
 
-Chaque note du dossier manuscrit (désigné dans les réglages) est une scène. Le frontmatter porte le contenu des cellules de la grille :
+Chaque note du dossier manuscrit (désigné dans les réglages) est une scène. Le frontmatter porte le contenu des cellules de la grille, sous forme de **clés plates** (un fil = une clé Properties) — voir [ADR 0003](./adr/0003-format-plat-plotline-xxx.md) :
 
 ```markdown
 ---
 title: La confrontation au marché
-plotlines:
-  romance: "Première rencontre, tension évidente"
-  enquete: "Théo repère l'indice volé"
+plotline-romance: "Première rencontre, tension évidente"
+plotline-enquete: "Théo repère l'indice volé"
 ---
 ```
 
-- La cellule `scène X romance` = la clé `plotlines.romance` du frontmatter de la scène.
+- La cellule `scène X romance` = la clé `plotline-romance` du frontmatter de la scène.
 - Une scène sans frontmatter `plotlines` = ligne vide (aucun beat sur aucun fil).
 - L'ordre des scènes = ordre alphabétique des noms de fichiers dans le dossier manuscrit. Word-Smith gère lui-même cet ordre ; Plot Grid le lit tel quel.
+- Le format plat rend chaque beat éditable dans le panneau **Properties** d'Obsidian (les nested properties ne le sont pas nativement).
 
 ### Réglages du plugin (dans `data.json`, pas dans le markdown)
 

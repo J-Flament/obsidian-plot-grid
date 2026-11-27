@@ -24,8 +24,7 @@ describe("parseScenes", () => {
         path: "Manuscrit/02-pacte.md",
         content: `---
 title: Le pacte
-plotlines:
-  romance: "Ils s'entraident"
+plotline-romance: "Ils s'entraident"
 ---
 Corps du pacte.`,
       },
@@ -33,9 +32,8 @@ Corps du pacte.`,
         path: "Manuscrit/01-confrontation.md",
         content: `---
 title: La confrontation
-plotlines:
-  romance: "Première rencontre"
-  enquete: "Indice volé"
+plotline-romance: "Première rencontre"
+plotline-enquete: "Indice volé"
 ---
 Corps de la confrontation.`,
       },
@@ -91,14 +89,13 @@ Corps.`,
     expect(scenes[0].plotlines).toEqual({});
   });
 
-  it("ignore une clé plotlines qui n'est pas un objet (ex: tableau)", () => {
+  it("ignore une clé plotline- dont la valeur n'est pas une chaîne (ex: nombre)", () => {
     const files = [
       {
         path: "Manuscrit/weird.md",
         content: `---
 title: Weird
-plotlines:
-  - "pas un objet"
+plotline-romance: 42
 ---
 Corps.`,
       },
@@ -110,15 +107,14 @@ Corps.`,
     expect(scenes[0].plotlines).toEqual({});
   });
 
-  it("ignore les valeurs non-chaînes dans plotlines (ex: nombre)", () => {
+  it("ignore les valeurs non-chaînes dans les clés plotline- (ex: booléen)", () => {
     const files = [
       {
         path: "Manuscrit/mixed.md",
         content: `---
 title: Mixed
-plotlines:
-  romance: "valide"
-  count: 42
+plotline-romance: "valide"
+plotline-done: true
 ---
 Corps.`,
       },
@@ -149,29 +145,26 @@ describe("setSceneBeat", () => {
   it("remplace le texte d'un beat existant", () => {
     const note = `---
 title: La confrontation
-plotlines:
-  romance: "Ancien texte"
-  enquete: "Indice"
+plotline-romance: "Ancien texte"
+plotline-enquete: "Indice"
 ---
 Corps de la note.`;
 
     const updated = setSceneBeat(note, "romance", "Nouveau texte");
 
-    // js-yaml normalise les quotes : on teste les données parsées, pas le
-    // formatage exact. Le round-trip est stable au sens des données (cycle 7).
     const reparsed = parseFrontmatter(updated);
     expect(reparsed.frontmatter).toEqual({
       title: "La confrontation",
-      plotlines: { romance: "Nouveau texte", enquete: "Indice" },
+      "plotline-romance": "Nouveau texte",
+      "plotline-enquete": "Indice",
     });
     expect(reparsed.body).toBe("Corps de la note.");
   });
 
-  it("ajoute un beat sur un fil absent de l'objet plotlines", () => {
+  it("ajoute un beat sur un fil absent (crée la clé plotline-xxx)", () => {
     const note = `---
 title: La confrontation
-plotlines:
-  romance: "Première rencontre"
+plotline-romance: "Première rencontre"
 ---
 Corps de la note.`;
 
@@ -180,11 +173,12 @@ Corps de la note.`;
     const reparsed = parseFrontmatter(updated);
     expect(reparsed.frontmatter).toEqual({
       title: "La confrontation",
-      plotlines: { romance: "Première rencontre", enquete: "Indice volé" },
+      "plotline-romance": "Première rencontre",
+      "plotline-enquete": "Indice volé",
     });
   });
 
-  it("crée la clé plotlines si elle n'existait pas", () => {
+  it("ajoute un beat sur une note qui n'avait aucun plotline-", () => {
     const note = `---
 title: Le silence
 ---
@@ -195,7 +189,7 @@ Corps de la note.`;
     const reparsed = parseFrontmatter(updated);
     expect(reparsed.frontmatter).toEqual({
       title: "Le silence",
-      plotlines: { romance: "Beat nouveau" },
+      "plotline-romance": "Beat nouveau",
     });
   });
 
@@ -208,17 +202,16 @@ Corps.`;
 
     const reparsed = parseFrontmatter(updated);
     expect(reparsed.frontmatter).toEqual({
-      plotlines: { romance: "Beat nouveau" },
+      "plotline-romance": "Beat nouveau",
     });
     expect(reparsed.body).toBe("# Sans frontmatter\n\nCorps.");
   });
 
-  it("efface un beat quand le texte est vide (supprime la clé du fil)", () => {
+  it("efface un beat quand le texte est vide (supprime la clé plotline-xxx)", () => {
     const note = `---
 title: La confrontation
-plotlines:
-  romance: "Première rencontre"
-  enquete: "Indice"
+plotline-romance: "Première rencontre"
+plotline-enquete: "Indice"
 ---
 Corps de la note.`;
 
@@ -227,15 +220,14 @@ Corps de la note.`;
     const reparsed = parseFrontmatter(updated);
     expect(reparsed.frontmatter).toEqual({
       title: "La confrontation",
-      plotlines: { enquete: "Indice" },
+      "plotline-enquete": "Indice",
     });
+    expect("plotline-romance" in reparsed.frontmatter).toBe(false);
   });
 
-  it("efface la clé plotlines si elle devient vide", () => {
+  it("n'ajoute aucune clé quand on efface un beat inexistant", () => {
     const note = `---
 title: La confrontation
-plotlines:
-  romance: "Première rencontre"
 ---
 Corps de la note.`;
 
@@ -243,7 +235,7 @@ Corps de la note.`;
 
     const reparsed = parseFrontmatter(updated);
     expect(reparsed.frontmatter).toEqual({ title: "La confrontation" });
-    expect("plotlines" in reparsed.frontmatter).toBe(false);
+    expect("plotline-romance" in reparsed.frontmatter).toBe(false);
   });
 
   it("préserve les autres clés du frontmatter (tableau tags)", () => {
@@ -252,8 +244,7 @@ title: La confrontation
 tags:
   - fiction
   - scene
-plotlines:
-  romance: "Première rencontre"
+plotline-romance: "Première rencontre"
 ---
 Corps de la note.`;
 
@@ -263,7 +254,8 @@ Corps de la note.`;
     expect(reparsed.frontmatter).toEqual({
       title: "La confrontation",
       tags: ["fiction", "scene"],
-      plotlines: { romance: "Première rencontre", enquete: "Indice volé" },
+      "plotline-romance": "Première rencontre",
+      "plotline-enquete": "Indice volé",
     });
   });
 });

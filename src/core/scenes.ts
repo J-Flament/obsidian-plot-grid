@@ -51,7 +51,7 @@ function toScene(file: SceneFile): Scene {
   return {
     path: file.path,
     title,
-    plotlines: extractPlotlines(parsed.frontmatter.plotlines),
+    plotlines: extractPlotlines(parsed.frontmatter),
   };
 }
 
@@ -84,48 +84,43 @@ export function setSceneBeat(
 
   // Travaille sur une copie du frontmatter (parsed.frontmatter est readonly).
   const fm: Record<string, unknown> = { ...parsed.frontmatter };
-  const existingPlotlines =
-    fm.plotlines && typeof fm.plotlines === "object" && !Array.isArray(fm.plotlines)
-      ? { ...(fm.plotlines as Record<string, unknown>) }
-      : {};
+  const key = `${PLOTLINE_KEY_PREFIX}${plotlineId}`;
 
   if (text.length === 0) {
-    if (plotlineId in existingPlotlines) {
-      delete existingPlotlines[plotlineId];
-    }
+    delete fm[key];
   } else {
-    existingPlotlines[plotlineId] = text;
-  }
-
-  // Si plotlines est vide, on supprime la clé pour ne pas polluer le frontmatter.
-  if (Object.keys(existingPlotlines).length === 0) {
-    delete fm.plotlines;
-  } else {
-    fm.plotlines = existingPlotlines;
+    fm[key] = text;
   }
 
   return serializeFrontmatter(fm, parsed.body);
 }
 
+/** Préfixe des clés de beat dans le frontmatter. Voir ADR 0003. */
+const PLOTLINE_KEY_PREFIX = "plotline-";
+
 /**
- * Extrait l'objet `plotlines` du frontmatter d'une scène.
+ * Extrait les beats d'une scène depuis le frontmatter.
  *
- * Accepte uniquement un objet plain (Record<string, string>). Tout autre type
- * (tableau, chaîne, nombre) est ignoré et renvoie un objet vide.
+ * Format (ADR 0003) : clés plates `plotline-{filId}` au niveau racine du
+ * frontmatter, une par fil narratif présent dans la scène.
+ *
+ *   plotline-romance: "Première rencontre"
+ *   plotline-enquete: "Indice volé"
+ *
+ * Les autres clés (title, tags...) sont ignorées. Les clés `plotline-` dont
+ * la valeur n'est pas une chaîne sont ignorées silencieusement.
  */
 function extractPlotlines(
-  raw: unknown,
+  frontmatter: Record<string, unknown>,
 ): Record<PlotlineId, string> {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return {};
-  }
-
   const result: Record<PlotlineId, string> = {};
-  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof value === "string") {
-      result[key] = value;
+  for (const [key, value] of Object.entries(frontmatter)) {
+    if (key.startsWith(PLOTLINE_KEY_PREFIX) && typeof value === "string") {
+      const id = key.slice(PLOTLINE_KEY_PREFIX.length);
+      if (id.length > 0) {
+        result[id] = value;
+      }
     }
-    // Les valeurs non-chaînes sont ignorées silencieusement pour le MVP.
   }
   return result;
 }
