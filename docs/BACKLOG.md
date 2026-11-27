@@ -8,17 +8,12 @@ Les éléments sont groupés par thème. Chacun peut donner lieu à un ADR quand
 
 Les frictions identifiées pendant le jalon 3 (retour utilisateur) :
 
-### UX-01 — Éditeur de fils narratifs intégré
+### UX-01 — Éditeur de fils narratifs intégré ✅ TRAITÉ (partiellement)
 
-**Problème** : La note `Plotlines.md` est éditée en mode Source (YAML brut), ce qui impose à l'utilisateur·ice de connaître le format et les codes couleur hex (ex: `#e05c5c`). Cf. ADR 0004.
-
-**Piste** : Fournir dans le plugin une UI dédiée :
-- Une commande palette « Plot Grid : Ajouter un fil narratif » qui ouvre un modal avec champs (id, name, color).
-- Un **color picker** natif Obsidian (`input type="color"`) plutôt qu'un champ texte hex.
-- Une commande « Supprimer un fil » (avec confirmation).
-- Une commande « Renommer un fil » (avec migration des `plotline-{oldId}` → `plotline-{newId}` dans toutes les scènes).
-
-**Effort estimé** : moyen. Un modal + 3 commandes + une migration de clés.
+Traité par le jalon 5, mouvement 2. Modal d'ajout + modal de suppression avec
+color picker natif. La commande « Modifier » édite directement le 1er fil
+(simplification MVP) — à compléter avec un FuzzySuggestModal pour choisir
+le fil à modifier.
 
 ### UX-02 — Affichage enrichi des `plotline-xxx` dans le panneau Properties
 
