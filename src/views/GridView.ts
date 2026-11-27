@@ -129,26 +129,28 @@ export class GridView extends ItemView {
     // Lecture de la note de config des plotlines.
     const plotlinesFile = vault.getAbstractFileByPath(plotlinesNotePath);
     if (!(plotlinesFile instanceof TFile)) {
-      this.renderError(
-        `Note de config introuvable : « ${plotlinesNotePath} ». Créez-la et configurez vos fils narratifs.`,
-      );
+      this.renderError({
+        message: `Note de config introuvable : « ${plotlinesNotePath} ». Créez-la et configurez vos fils narratifs.`,
+        createConfigNote: true,
+      });
       return;
     }
     const plotlinesContent = await vault.read(plotlinesFile);
     const parsedPlotlines = parsePlotlines(parseFrontmatter(plotlinesContent));
     if (parsedPlotlines.errors.length > 0 || parsedPlotlines.plotlines.length === 0) {
-      this.renderError(
-        `Note de config invalide : ${parsedPlotlines.errors.join(" ") || "aucun fil défini."}`,
-      );
+      this.renderError({
+        message: `Note de config invalide : ${parsedPlotlines.errors.join(" ") || "aucun fil défini."}`,
+        openConfigNote: true,
+      });
       return;
     }
 
     // Lecture des scènes du dossier manuscrit (récursif).
     const sceneFiles = this.listSceneFiles(manuscriptFolder);
     if (sceneFiles.length === 0) {
-      this.renderError(
-        `Aucune scène trouvée dans « ${manuscriptFolder || "(racine du vault)"} ». Configurez le dossier manuscrit dans les réglages Plot Grid.`,
-      );
+      this.renderError({
+        message: `Aucune scène trouvée dans « ${manuscriptFolder || "(racine du vault)"} ». Configurez le dossier manuscrit dans les réglages Plot Grid.`,
+      });
       return;
     }
 
@@ -316,14 +318,71 @@ export class GridView extends ItemView {
   }
 
   /**
-   * Affiche un message d'erreur à la place de la grille.
+   * Affiche un message d'erreur à la place de la grille, avec des boutons
+   * actionnables selon le cas (UX-03).
    */
-  private renderError(message: string): void {
+  private renderError(state: {
+    message: string;
+    /** Bouton pour créer la note de config (quand elle est absente). */
+    createConfigNote?: boolean;
+    /** Bouton pour ouvrir la note de config (quand elle est invalide). */
+    openConfigNote?: boolean;
+  }): void {
     const container = this.containerEl.children[1] as HTMLElement;
     container.empty();
-    container.createEl("p", { text: message, cls: "plot-grid-error" });
-    // On évite les Notice bruyantes en cas de config manquante : l'utilisateur
-    // voit le message directement dans la vue. Une Notice reste utile pour
-    // les erreurs fatales inattendues, mais pas pour ce cas nominal.
+    container.createEl("p", { text: state.message, cls: "plot-grid-error" });
+
+    const actions = container.createDiv({ cls: "plot-grid-error-actions" });
+
+    if (state.createConfigNote) {
+      actions.createEl("button", { text: "Créer la note de config" }, (btn) => {
+        btn.addEventListener("click", () => void this.createConfigNote());
+      });
+    }
+    if (state.openConfigNote) {
+      actions.createEl("button", { text: "Ouvrir la note de config" }, (btn) => {
+        btn.addEventListener("click", () => {
+          void this.app.workspace.openLinkText(this.plugin.settings.plotlinesNotePath, "", false);
+        });
+      });
+    }
+    // Bouton toujours présent : ouvrir les réglages Plot Grid.
+    actions.createEl("button", { text: "Ouvrir les réglages" }, (btn) => {
+      btn.addEventListener("click", () => {
+        // API non officielle (app.setting n'est pas dans obsidian.d.ts) mais
+        // utilisée par la communauté (cf. forum Obsidian). Cast prudent.
+        const setting = (this.app as unknown as { setting: { openTabById: (id: string) => void } }).setting;
+        setting.openTabById("plot-grid");
+      });
+    });
+  }
+
+  /**
+   * Crée la note de config Plotlines.md avec un modèle de base (UX-03).
+   * Utilise un fil de démo « romance » pour montrer le format attendu.
+   */
+  private async createConfigNote(): Promise<void> {
+    const { vault } = this.app;
+    const { plotlinesNotePath } = this.plugin.settings;
+    const template = `---
+plotlines:
+  - id: romance
+    name: Romance
+    color: "#e05c5c"
+---
+
+# Plotlines
+
+Note de configuration des fils narratifs. Éditez-la via les commandes
+« Plot Grid: Ajouter / Modifier / Supprimer un fil narratif », ou en mode
+Source si vous préférez.
+`;
+    try {
+      await vault.create(plotlinesNotePath, template);
+      new Notice(`Note « ${plotlinesNotePath} » créée.`);
+      await this.refreshGrid();
+    } catch (err) {
+      new Notice(`Plot Grid : ${String(err instanceof Error ? err.message : err)}`);
+    }
   }
 }

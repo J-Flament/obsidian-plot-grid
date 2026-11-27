@@ -62,6 +62,20 @@
   text-align: center;
 }
 
+.plot-grid-error-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 16px 16px;
+}
+
+.plot-grid-error-actions button {
+  /* Boutons Obsidian standard via classes globales ; on garde juste un peu de
+     marge. Le thème fournit les couleurs, paddings, etc. */
+  padding: 6px 12px;
+}
+
 .plot-grid-editor {
   width: 100%;
   min-height: 60px;
