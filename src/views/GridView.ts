@@ -41,11 +41,80 @@ export class GridView extends ItemView {
 
   override async onOpen(): Promise<void> {
     await this.refreshGrid();
+    this.registerLiveEvents();
   }
 
   override async onClose(): Promise<void> {
-    // Les écoutes d'événements (metadataCache) seront enregistrées via
-    // this.registerEvent dans la sous-étape 6. Rien à nettoyer pour l'instant.
+    // Les écoutes enregistrées via this.registerEvent sont automatiquement
+    // détachées par Obsidian à la fermeture de la vue. Rien à faire ici.
+  }
+
+  /**
+   * Enregistre les écoutes pour rafraîchir la grille automatiquement quand
+   * le contenu du vault change (SPEC AC-02.8).
+   *
+   * Événements écoutés :
+   * - metadataCache.on('changed') : frontmatter modifié d'une note existante.
+   * - vault.on('create') : nouvelle note dans le vault.
+   * - vault.on('rename') : note déplacée/renommée (impacte le tri).
+   * - vault.on('delete') : note supprimée (impacte les lignes).
+   *
+   * On filtre pour ne rafraîchir que si la note concerne le dossier manuscrit
+   * ou la note de config des plotlines, sinon on rafraîchit trop souvent.
+   */
+  private registerLiveEvents(): void {
+    const { app, plugin } = this;
+    const { vault, metadataCache } = app;
+    const settings = plugin.settings;
+
+    const isRelevant = (filePath: string): boolean => {
+      if (filePath === settings.plotlinesNotePath) return true;
+      const prefix = settings.manuscriptFolder
+        ? (settings.manuscriptFolder.endsWith("/")
+            ? settings.manuscriptFolder
+            : `${settings.manuscriptFolder}/`)
+        : "";
+      return prefix === "" ? true : filePath.startsWith(prefix);
+    };
+
+    // Debounce léger : si plusieurs notes changent en peu de temps (ex: un
+    // sync du vault), on évite de rafraîchir 10 fois. 200 ms est imperceptible
+    // pour l'utilisateur mais regroupe les rafales.
+    let pending: number | null = null;
+    const scheduleRefresh = (): void => {
+      if (pending !== null) {
+        window.clearTimeout(pending);
+      }
+      pending = window.setTimeout(() => {
+        pending = null;
+        void this.refreshGrid();
+      }, 200);
+    };
+
+    this.registerEvent(
+      metadataCache.on("changed", (file) => {
+        if (isRelevant(file.path)) scheduleRefresh();
+      }),
+    );
+    this.registerEvent(
+      vault.on("create", (file) => {
+        if (file instanceof TFile && file.path.endsWith(".md") && isRelevant(file.path)) {
+          scheduleRefresh();
+        }
+      }),
+    );
+    this.registerEvent(
+      vault.on("rename", (file, oldPath) => {
+        if (isRelevant((file as TFile).path) || isRelevant(oldPath)) {
+          scheduleRefresh();
+        }
+      }),
+    );
+    this.registerEvent(
+      vault.on("delete", (file) => {
+        if (isRelevant(file.path)) scheduleRefresh();
+      }),
+    );
   }
 
   /**
