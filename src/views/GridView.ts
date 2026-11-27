@@ -216,20 +216,28 @@ export class GridView extends ItemView {
         th.addClass("plot-grid-empty-plotline");
       }
       const buttons = headerContent.createDiv({ cls: "plot-grid-plotline-buttons" });
-      buttons.createEl("button", { text: "↑", cls: "plot-grid-arrow" }, (btn) => {
-        btn.disabled = idx === 0;
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          void this.movePlotlineInNote(plotline.id, "up");
-        });
-      });
-      buttons.createEl("button", { text: "↓", cls: "plot-grid-arrow" }, (btn) => {
-        btn.disabled = idx === this.grid!.plotlines.length - 1;
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          void this.movePlotlineInNote(plotline.id, "down");
-        });
-      });
+      buttons.createEl(
+        "button",
+        { text: "←", cls: "plot-grid-arrow", attr: { title: "Reculer ce fil (vers la gauche)" } },
+        (btn) => {
+          btn.disabled = idx === 0;
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            void this.movePlotlineInNote(plotline.id, "up");
+          });
+        },
+      );
+      buttons.createEl(
+        "button",
+        { text: "→", cls: "plot-grid-arrow", attr: { title: "Avancer ce fil (vers la droite)" } },
+        (btn) => {
+          btn.disabled = idx === this.grid!.plotlines.length - 1;
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            void this.movePlotlineInNote(plotline.id, "down");
+          });
+        },
+      );
     }
 
     // Corps
